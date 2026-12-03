@@ -8,6 +8,12 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und
+  bietet den QR-Code mit Schriftzug und Link als PNG oder SVG zum Herunterladen – z. B. für Folien,
+  schon vor der ersten Abstimmung (#352).
+
 ## [1.1.0] – 2026-11-20
 
 Neue Funktion „Fragen übernehmen“ und eine Fehlerbehebung.
