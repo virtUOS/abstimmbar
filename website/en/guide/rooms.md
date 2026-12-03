@@ -16,8 +16,8 @@ once.
 
 Next to the room code you will find the **“Share”** button. It opens the
 **“Share room”** dialog with the **QR code** and the **link** to the room,
-which you can put on the clipboard with **“Copy”**. Download the QR code as
-**PNG** or **SVG**, e.g. for your slides or a handout. The link also works
+which you can put on the clipboard with **“Copy”**. Download the QR code — with the
+wordmark and the link below it — as **PNG** or **SVG**, e.g. for your slides or a handout. The link also works
 when no vote is running at the moment — so you can distribute it before the
 first vote.
 

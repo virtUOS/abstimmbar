@@ -49,6 +49,7 @@ from . import (
     mindmap,
     mindmap_log,
     mindmap_rating,
+    qr_card,
 )
 from .ai_freetext import clean_categories
 from .hub import hub, sse_frame
@@ -210,8 +211,15 @@ def question_preview(request, question_id):
 def _room_qr_response(request, code, fmt):
     room = _room_by_code(code)
     url = request.build_absolute_uri(f"/p/{room.code}")
+    download = request.GET.get("download") == "1"
     buffer = io.BytesIO()
-    if fmt == "svg":
+    if download:
+        # #352: downloads are the labelled card (wordmark, QR, link) for
+        # slides; the inline QR (beamer, share dialog) stays a bare code.
+        render = qr_card.render_svg if fmt == "svg" else qr_card.render_png
+        buffer.write(render(url, room.code))
+        content_type = "image/svg+xml" if fmt == "svg" else "image/png"
+    elif fmt == "svg":
         image = qrcode.make(
             url,
             image_factory=qrcode.image.svg.SvgPathImage,
@@ -225,7 +233,7 @@ def _room_qr_response(request, code, fmt):
         image.save(buffer, format="PNG")
         content_type = "image/png"
     response = HttpResponse(buffer.getvalue(), content_type=content_type)
-    if request.GET.get("download") == "1":
+    if download:
         response["Content-Disposition"] = (
             f'attachment; filename="abstimmbar-{room.code}.{fmt}"'
         )

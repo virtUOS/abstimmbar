@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Universität Osnabrück (virtUOS)
 
+import io
 import json
 import threading
 from typing import ClassVar
@@ -1123,6 +1124,43 @@ class ParticipantPageTests(LiveTestCase):
             response["Content-Disposition"],
             f'attachment; filename="abstimmbar-{self.room.code}.svg"',
         )
+
+    def test_qr_png_download_is_labelled_card(self):
+        # #352: the download adds wordmark + link around the QR (taller than
+        # wide); the inline PNG stays a bare, square QR code.
+        from PIL import Image
+
+        inline = Image.open(io.BytesIO(self.client.get(f"/p/{self.room.code}/qr.png").content))
+        self.assertEqual(inline.width, inline.height)
+        card = Image.open(
+            io.BytesIO(self.client.get(f"/p/{self.room.code}/qr.png?download=1").content)
+        )
+        self.assertGreater(card.height, card.width * 1.15)
+
+    def test_qr_svg_download_is_labelled_card(self):
+        inline = self.client.get(f"/p/{self.room.code}/qr.svg").content.decode()
+        self.assertNotIn("abstimm", inline)
+        card = self.client.get(f"/p/{self.room.code}/qr.svg?download=1").content.decode()
+        self.assertIn("<tspan", card)
+        self.assertIn(">abstimm</tspan>", card)
+        self.assertIn(f'font-weight="800">{self.room.code}</tspan>', card)
+        self.assertIn("testserver/p/", card)
+
+    def test_qr_card_long_host_breaks_link(self):
+        from live import qr_card
+
+        short = qr_card.render_svg("http://a.de/p/apfel-birne-kirsche", "apfel-birne-kirsche")
+        long = qr_card.render_svg(
+            "https://abstimmbar.virtuos.uni-osnabrueck.de/p/apfel-birne-kirsche",
+            "apfel-birne-kirsche",
+        )
+        self.assertEqual(short.count(b"<text"), 2)  # wordmark + one link line
+        self.assertEqual(long.count(b"<text"), 3)  # code on its own line
+        png = qr_card.render_png(
+            "https://abstimmbar.virtuos.uni-osnabrueck.de/p/apfel-birne-kirsche",
+            "apfel-birne-kirsche",
+        )
+        self.assertTrue(png.startswith(b"\x89PNG"))
 
     def test_closing_info_rendered_system_then_room(self):
         # #24: the finished screen carries system-wide + room stored HTML.
