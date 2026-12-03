@@ -12,6 +12,15 @@ Teilnehmenden den Zugang nur einmal kennen müssen.
 
 ![Startseite „Meine Räume“: drei Räume mit Raumcode, Anzahl der Fragensets und Beschreibung](../bilder/start-raeume.png)
 
+## Raum teilen { #raum-teilen }
+
+Neben dem Raumcode finden Sie den Knopf **„Teilen“**. Er öffnet den Dialog
+**„Raum teilen“** mit dem **QR-Code** und dem **Link** zum Raum, den Sie mit
+**„Kopieren“** in die Zwischenablage übernehmen. Den QR-Code laden Sie als
+**PNG** oder **SVG** herunter, z. B. für Ihre Folien oder einen Aushang. Der
+Link funktioniert auch, wenn gerade keine Abstimmung läuft — Sie können ihn
+also schon vor der ersten Abstimmung verteilen.
+
 ## Einen Raum anlegen
 
 - Klicken Sie auf der Startseite auf **„+ Neuer Raum“** und geben Sie einen

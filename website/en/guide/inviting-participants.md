@@ -20,6 +20,10 @@ during the presentation. In the
 [room settings](rooms.md#room-settings-expert-mode) you can also show both
 **permanently** in a corner, so that latecomers can join at any time.
 
+You can also hand out the link and QR code in advance: the **“Share”**
+button in the room offers both for copying or downloading (see
+[Sharing a room](rooms.md#sharing-a-room)).
+
 ## What participants see
 
 <div class="ab-phones" markdown>
