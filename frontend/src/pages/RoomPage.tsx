@@ -710,6 +710,7 @@ export default function RoomPage() {
               <DoorOpen aria-hidden className="h-4 w-4 shrink-0 opacity-70" />
               {room.code}
             </span>
+            <span>{t("— stays the same across all sessions.")}</span>
             <button
               ref={shareButtonRef}
               type="button"
@@ -720,7 +721,6 @@ export default function RoomPage() {
               <Share2 aria-hidden className="h-4 w-4" />
               {t("Share")}
             </button>
-            <span>{t("— stays the same across all sessions.")}</span>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">

@@ -102,6 +102,8 @@ test('copy writes link to clipboard', async ({ page, trackRoom }) => {
   const dialog = await openDialog(page);
   await dialog.getByRole('button', { name: 'Kopieren' }).click();
   await expect(dialog.getByRole('button', { name: 'Kopiert' })).toBeVisible();
+  // Announced to screen readers via the status line.
+  await expect(dialog.getByRole('status')).toHaveText('Kopiert');
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
   expect(copied).toHaveLength(1);
   expect(copied[0]).toMatch(new RegExp(`/p/${room.code}/$`));

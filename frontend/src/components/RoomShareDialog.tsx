@@ -106,7 +106,11 @@ export default function RoomShareDialog({
           </Button>
         </div>
         <p role="status" className="mt-1 min-h-5 text-sm text-slate-600 dark:text-slate-400">
-          {copyState === "failed" ? t("Please copy the link manually.") : ""}
+          {copyState === "failed"
+            ? t("Please copy the link manually.")
+            : copyState === "copied"
+              ? t("Copied")
+              : ""}
         </p>
 
         <div className="mt-2 flex flex-wrap gap-2">
