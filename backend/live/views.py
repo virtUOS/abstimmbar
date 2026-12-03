@@ -213,9 +213,10 @@ def _room_qr_response(request, code, fmt):
     url = request.build_absolute_uri(f"/p/{room.code}")
     download = request.GET.get("download") == "1"
     buffer = io.BytesIO()
-    if download:
-        # #352: downloads are the labelled card (wordmark, QR, link) for
-        # slides; the inline QR (beamer, share dialog) stays a bare code.
+    if download or request.GET.get("card") == "1":
+        # #352: the labelled card (wordmark, QR, link) — as a download for
+        # slides, or inline (?card=1) in the share dialog so right-click
+        # "copy image" copies the card. The plain QR (beamer) stays bare.
         render = qr_card.render_svg if fmt == "svg" else qr_card.render_png
         buffer.write(render(url, room.code))
         content_type = "image/svg+xml" if fmt == "svg" else "image/png"

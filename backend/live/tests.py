@@ -1137,6 +1137,16 @@ class ParticipantPageTests(LiveTestCase):
         )
         self.assertGreater(card.height, card.width * 1.15)
 
+    def test_qr_png_card_inline(self):
+        # #352: ?card=1 serves the card inline (share dialog: copy image).
+        from PIL import Image
+
+        response = self.client.get(f"/p/{self.room.code}/qr.png?card=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.has_header("Content-Disposition"))
+        card = Image.open(io.BytesIO(response.content))
+        self.assertGreater(card.height, card.width * 1.15)
+
     def test_qr_svg_download_is_labelled_card(self):
         inline = self.client.get(f"/p/{self.room.code}/qr.svg").content.decode()
         self.assertNotIn("abstimm", inline)

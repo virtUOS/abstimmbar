@@ -15,11 +15,13 @@ Teilnehmenden den Zugang nur einmal kennen müssen.
 ## Raum teilen { #raum-teilen }
 
 Neben dem Raumcode finden Sie den Knopf **„Teilen“**. Er öffnet den Dialog
-**„Raum teilen“** mit dem **QR-Code** und dem **Link** zum Raum, den Sie mit
-**„Kopieren“** in die Zwischenablage übernehmen. Den QR-Code laden Sie — mit
-Schriftzug und Link darunter — als **PNG** oder **SVG** herunter, z. B. für Ihre Folien oder einen Aushang. Der
-Link funktioniert auch, wenn gerade keine Abstimmung läuft — Sie können ihn
-also schon vor der ersten Abstimmung verteilen.
+**„Raum teilen“** mit dem **QR-Code** samt Schriftzug und Link sowie dem
+**Link** zum Raum, den Sie mit **„Kopieren“** in die Zwischenablage
+übernehmen. Das QR-Code-Bild kopieren Sie per Rechtsklick („Bild kopieren“)
+direkt in Ihre Folien, oder Sie laden es als **PNG** oder **SVG** herunter,
+z. B. für einen Aushang. Der Link funktioniert auch, wenn gerade keine
+Abstimmung läuft — Sie können ihn also schon vor der ersten Abstimmung
+verteilen.
 
 ## Einen Raum anlegen
 

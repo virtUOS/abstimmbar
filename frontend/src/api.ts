@@ -1911,7 +1911,9 @@ export const live = {
    *  cross-origin (dev). */
   participantHost: (code: string) => new URL(live.participantUrl(code)).host,
   qrUrl: (code: string) => `${API_BASE_URL}/p/${code}/qr.png`,
-  qrSvgUrl: (code: string) => `${API_BASE_URL}/p/${code}/qr.svg`,
+  /** #352: inline card (wordmark, QR, short link) for the share dialog — one
+   *  image, so the browser's "copy image" copies the whole card. */
+  qrCardUrl: (code: string) => `${API_BASE_URL}/p/${code}/qr.png?card=1`,
   /** #352: served as an attachment ("abstimmbar-<code>.png|svg") — `<a download>`
    *  is ignored cross-origin (dev frontend and backend differ). */
   qrDownloadUrl: (code: string, fmt: "png" | "svg") =>

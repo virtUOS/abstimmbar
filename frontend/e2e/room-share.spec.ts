@@ -75,13 +75,14 @@ test('share dialog shows link and QR', async ({ page, trackRoom }) => {
   const link = dialog.getByRole('textbox', { name: 'Teilnahme-Link' });
   await expect(link).toHaveValue(new RegExp(`^https?://[^/]+/p/${room.code}/$`));
   const img = dialog.getByRole('img', { name: /^QR-Code für / });
-  await expect(img).toHaveAttribute('src', new RegExp(`/p/${room.code}/qr\\.png$`));
+  // One card image (wordmark, QR, link): taller than wide, served inline so
+  // right-click "copy image" copies the whole card.
+  await expect(img).toHaveAttribute('src', new RegExp(`/p/${room.code}/qr\\.png\\?card=1$`));
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-
-  // Card: wordmark above the QR, short link below with the code highlighted.
-  const card = dialog.getByTestId('share-card');
-  await expect(card).toContainText(new RegExp(`^abstimmBAR[^/]+/p/${room.code}$`));
-  await expect(card.locator('span.font-extrabold', { hasText: room.code })).toBeVisible();
+  const size = await img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]);
+  expect(size[1]).toBeGreaterThan(size[0]);
+  const inline = await page.request.get((await img.getAttribute('src'))!);
+  expect(inline.headers()['content-disposition']).toBeUndefined();
 
   for (const [name, ext] of [['PNG herunterladen', 'png'], ['SVG herunterladen', 'svg']]) {
     const a = dialog.getByRole('link', { name });
