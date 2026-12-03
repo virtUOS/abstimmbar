@@ -1911,6 +1911,11 @@ export const live = {
    *  cross-origin (dev). */
   participantHost: (code: string) => new URL(live.participantUrl(code)).host,
   qrUrl: (code: string) => `${API_BASE_URL}/p/${code}/qr.png`,
+  qrSvgUrl: (code: string) => `${API_BASE_URL}/p/${code}/qr.svg`,
+  /** #352: served as an attachment ("abstimmbar-<code>.png|svg") — `<a download>`
+   *  is ignored cross-origin (dev frontend and backend differ). */
+  qrDownloadUrl: (code: string, fmt: "png" | "svg") =>
+    `${API_BASE_URL}/p/${code}/qr.${fmt}?download=1`,
   /** Recording mode (#53): per-question deep-link QR for the beamer. */
   recordingQrUrl: (token: string, questionId: number) =>
     `${API_BASE_URL}/r/${token}/qr.png?q=${questionId}`,
