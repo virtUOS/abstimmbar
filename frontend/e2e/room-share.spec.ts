@@ -78,6 +78,11 @@ test('share dialog shows link and QR', async ({ page, trackRoom }) => {
   await expect(img).toHaveAttribute('src', new RegExp(`/p/${room.code}/qr\\.png$`));
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 
+  // Card: wordmark above the QR, short link below with the code highlighted.
+  const card = dialog.getByTestId('share-card');
+  await expect(card).toContainText(new RegExp(`^abstimmBAR[^/]+/p/${room.code}$`));
+  await expect(card.locator('span.font-extrabold', { hasText: room.code })).toBeVisible();
+
   for (const [name, ext] of [['PNG herunterladen', 'png'], ['SVG herunterladen', 'svg']]) {
     const a = dialog.getByRole('link', { name });
     await expect(a).toHaveAttribute('href', new RegExp(`/p/${room.code}/qr\\.${ext}\\?download=1$`));

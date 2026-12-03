@@ -20,6 +20,8 @@ export default function RoomShareDialog({
   const { t } = useTranslation();
   const titleId = useId();
   const url = live.participantUrl(code);
+  // "host/p/" shown before the highlighted code (no scheme, no trailing slash).
+  const linkPrefix = url.replace(/^https?:\/\//, "").replace(/\/$/, "").slice(0, -code.length);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<number | undefined>(undefined);
@@ -76,13 +78,26 @@ export default function RoomShareDialog({
           {t("Share room")}
         </h2>
 
-        {/* White box keeps the QR code scannable in dark mode. */}
-        <div className="mx-auto mt-4 w-full max-w-64 rounded-xl bg-white p-2 ring-1 ring-slate-200 dark:ring-slate-700">
+        {/* White card (also in dark mode, so the QR stays scannable): wordmark,
+            QR code and the short link with the room code highlighted — reads
+            like the beamer join panel. */}
+        <div
+          data-testid="share-card"
+          className="mx-auto mt-4 w-full max-w-72 rounded-xl bg-white px-3 pb-3 pt-2 text-center ring-1 ring-slate-200 dark:ring-slate-700"
+        >
+          <p className="text-xl font-extrabold tracking-tight text-slate-900">
+            abstimm<span className="text-brand-700">BAR</span>
+          </p>
           <img
             src={live.qrUrl(code)}
             alt={t("QR code for {{url}}", { url })}
-            className="block aspect-square w-full"
+            className="mx-auto mt-1 block aspect-square w-full max-w-64"
           />
+          <p className="mt-1 break-words text-sm text-slate-600">
+            {linkPrefix}
+            <wbr />
+            <span className="font-extrabold tracking-wide text-brand-700">{code}</span>
+          </p>
         </div>
 
         {/* Stacked on phones so the link field gets the full width. */}
