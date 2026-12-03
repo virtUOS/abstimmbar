@@ -21,6 +21,10 @@ Präsentation jederzeit wieder ein. In den
 beides auch **dauerhaft** in einer Ecke einblenden, damit später
 Hinzukommende jederzeit beitreten können.
 
+Link und QR-Code können Sie außerdem schon vorab weitergeben: Der Knopf
+**„Teilen“** im Raum bietet beides zum Kopieren bzw. Herunterladen (siehe
+[Raum teilen](raeume.md#raum-teilen)).
+
 ## Was Teilnehmende sehen
 
 <div class="ab-phones" markdown>

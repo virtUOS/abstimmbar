@@ -1801,5 +1801,12 @@
   "Add image (answer {{n}})": "Bild hinzufügen (Antwort {{n}})",
   "Edit image (answer {{n}})": "Bild bearbeiten (Antwort {{n}})",
   "Remove image (answer {{n}})": "Bild entfernen (Antwort {{n}})",
-  "Image description missing (answer {{n}})": "Bildbeschreibung fehlt (Antwort {{n}})"
+  "Image description missing (answer {{n}})": "Bildbeschreibung fehlt (Antwort {{n}})",
+  "Share": "Teilen",
+  "Share room": "Raum teilen",
+  "Participant link": "Teilnahme-Link",
+  "Please copy the link manually.": "Bitte kopieren Sie den Link manuell.",
+  "Download PNG": "PNG herunterladen",
+  "Download SVG": "SVG herunterladen",
+  "The link works even when no vote is running.": "Der Link funktioniert auch, wenn gerade keine Abstimmung läuft."
 }
