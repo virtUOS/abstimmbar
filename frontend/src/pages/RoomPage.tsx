@@ -510,6 +510,7 @@ export default function RoomPage() {
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [confirmArchive, setConfirmArchive] = useState<number | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
   const [sortKey, setSortKey] = useState<SortKey>("updated");
   // #75: filter the room's sets by type (like the archive filter on the rooms list).
   const [typeFilter, setTypeFilter] = useState<"all" | SetType>("all");
@@ -710,6 +711,7 @@ export default function RoomPage() {
               {room.code}
             </span>
             <button
+              ref={shareButtonRef}
               type="button"
               aria-haspopup="dialog"
               onClick={() => setShareOpen(true)}
@@ -908,7 +910,13 @@ export default function RoomPage() {
       )}
 
       {shareOpen && (
-        <RoomShareDialog code={room.code} onClose={() => setShareOpen(false)} />
+        <RoomShareDialog
+          code={room.code}
+          onClose={() => {
+            setShareOpen(false);
+            shareButtonRef.current?.focus();
+          }}
+        />
       )}
       {confirmDelete !== null && (
         <ConfirmDialog

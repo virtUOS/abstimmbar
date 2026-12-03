@@ -9,7 +9,7 @@ import { Button } from "./ui";
 
 /** #352: participant link + QR code of a room, available ahead of any run
  *  (e.g. for slides). Same shell as ConfirmDialog (backdrop, Esc, backdrop
- *  click); focus moves into the dialog and back to the opener on close. */
+ *  click); focus moves into the dialog, the parent restores it in onClose. */
 export default function RoomShareDialog({
   code,
   onClose,
@@ -29,10 +29,10 @@ export default function RoomShareDialog({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  // Esc closes; focus goes into the dialog and back to the opener afterwards
-  // (cleanup covers every way of closing: Esc, backdrop, button).
+  // Esc closes; focus goes into the dialog. Returning focus is the parent's
+  // job (via onClose): Safari does not focus a clicked button, so
+  // document.activeElement would be <body> here.
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onCloseRef.current();
@@ -41,7 +41,6 @@ export default function RoomShareDialog({
     return () => {
       document.removeEventListener("keydown", onKey);
       window.clearTimeout(timerRef.current);
-      opener?.focus?.();
     };
   }, []);
 

@@ -128,10 +128,20 @@ test('Escape closes and returns focus', async ({ page, trackRoom }) => {
   await login(page);
   await openRoom(page, trackRoom);
   const button = page.getByRole('button', { name: 'Teilen' });
-  const dialog = await openDialog(page);
+  // Like Safari, a click that does not focus the button: dispatchEvent leaves
+  // focus on <body>, so returning focus must not rely on activeElement.
+  await button.dispatchEvent('click');
+  const dialog = page.getByRole('dialog', { name: 'Raum teilen' });
+  await expect(dialog).toBeVisible();
   const focusInside = await dialog.evaluate((el) => el.contains(document.activeElement));
   expect(focusInside).toBe(true);
   await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+
+  // The close button returns focus as well.
+  await button.dispatchEvent('click');
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
   await expect(dialog).toBeHidden();
   await expect(button).toBeFocused();
 });
