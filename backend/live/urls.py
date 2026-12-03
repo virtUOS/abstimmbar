@@ -170,6 +170,7 @@ page_urlpatterns = [
         name="question-preview",
     ),
     path("p/<str:code>/qr.png", views.room_qr, name="room-qr"),
+    path("p/<str:code>/qr.svg", views.room_qr_svg, name="room-qr-svg"),
     # Recording mode (#53): the viewer page + per-question QR.
     path("r/<str:token>/", views.recording_page, name="recording-page"),
     path("r/<str:token>/qr.png", views.recording_qr, name="recording-qr"),

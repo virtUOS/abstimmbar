@@ -13,6 +13,7 @@ import random
 
 import nh3
 import qrcode
+import qrcode.image.svg
 from asgiref.sync import sync_to_async
 from basicbar_integrations import ai
 from basicbar_integrations.html_sanitize import clean_html
@@ -206,14 +207,39 @@ def question_preview(request, question_id):
     return response
 
 
-def room_qr(request, code):
-    """QR code pointing at the participant short URL."""
+def _room_qr_response(request, code, fmt):
     room = _room_by_code(code)
     url = request.build_absolute_uri(f"/p/{room.code}")
-    image = qrcode.make(url, box_size=12, border=1)
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    return HttpResponse(buffer.getvalue(), content_type="image/png")
+    if fmt == "svg":
+        image = qrcode.make(
+            url,
+            image_factory=qrcode.image.svg.SvgPathImage,
+            box_size=12,
+            border=1,
+        )
+        image.save(buffer)
+        content_type = "image/svg+xml"
+    else:
+        image = qrcode.make(url, box_size=12, border=1)
+        image.save(buffer, format="PNG")
+        content_type = "image/png"
+    response = HttpResponse(buffer.getvalue(), content_type=content_type)
+    if request.GET.get("download") == "1":
+        response["Content-Disposition"] = (
+            f'attachment; filename="abstimmbar-{room.code}.{fmt}"'
+        )
+    return response
+
+
+def room_qr(request, code):
+    """QR code (PNG) pointing at the participant short URL."""
+    return _room_qr_response(request, code, "png")
+
+
+def room_qr_svg(request, code):
+    """QR code (SVG) pointing at the participant short URL (#352)."""
+    return _room_qr_response(request, code, "svg")
 
 
 # --- participant API ---------------------------------------------------------

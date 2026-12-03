@@ -1093,6 +1093,37 @@ class ParticipantPageTests(LiveTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/png")
 
+    def test_qr_png_inline_without_download(self):
+        response = self.client.get(f"/p/{self.room.code}/qr.png")
+        self.assertFalse(response.has_header("Content-Disposition"))
+
+    def test_qr_png_download_header(self):
+        response = self.client.get(f"/p/{self.room.code}/qr.png?download=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Disposition"],
+            f'attachment; filename="abstimmbar-{self.room.code}.png"',
+        )
+
+    def test_qr_svg(self):
+        response = self.client.get(f"/p/{self.room.code}/qr.svg")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response["Content-Type"].startswith("image/svg+xml"))
+        self.assertIn(b"<svg", response.content)
+        self.assertFalse(response.has_header("Content-Disposition"))
+
+    def test_qr_svg_unknown_code_404(self):
+        response = self.client.get("/p/ZZZZZZ/qr.svg")
+        self.assertEqual(response.status_code, 404)
+
+    def test_qr_svg_download_header(self):
+        response = self.client.get(f"/p/{self.room.code}/qr.svg?download=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Disposition"],
+            f'attachment; filename="abstimmbar-{self.room.code}.svg"',
+        )
+
     def test_closing_info_rendered_system_then_room(self):
         # #24: the finished screen carries system-wide + room stored HTML.
         # editor-unify #49: both fields now hold sanitized HTML (not
