@@ -85,6 +85,8 @@ sammeln.
 - **Freitext** — offene Antworten (bis 500 Zeichen), angezeigt als Liste.
   Optional mit **Musterlösung** und KI-Auswertung (siehe
   [KI-Assistenz](ki-assistenz.md)).
+  Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann ihn
+  noch 10 Sekunden lang abschicken.
 - **Wortwolke** — kurze Begriffe, die live zu einer Wolke wachsen (gleiche
   Wörter werden zusammengefasst, auch bei unterschiedlicher Groß- und
   Kleinschreibung). Einstellbar sind die **Anzahl der Beiträge pro Person**,

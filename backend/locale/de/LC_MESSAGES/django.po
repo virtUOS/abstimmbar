@@ -1083,3 +1083,23 @@ msgstr[0] ""
 msgstr[1] ""
 "Sie haben die KI gerade sehr oft genutzt. Bitte versuchen Sie es in "
 "%(minutes)s Minuten erneut."
+
+#: live/templates/live/participant.html
+msgid "The question has ended. Send your answer anyway?"
+msgstr "Die Frage wurde beendet. Ihre Antwort noch abschicken?"
+
+#: live/templates/live/participant.html
+msgid "Send"
+msgstr "Abschicken"
+
+#: live/templates/live/participant.html
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: live/templates/live/participant.html
+msgid "Your answer was sent."
+msgstr "Ihre Antwort wurde übermittelt."
+
+#: live/templates/live/participant.html
+msgid "The time to send has run out."
+msgstr "Die Frist ist abgelaufen."
