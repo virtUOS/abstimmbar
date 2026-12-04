@@ -157,19 +157,47 @@ test('single term stays at scale 1', async ({ page, trackRoom }) => {
 
 test('merge drop hits the right word when zoomed', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
-  await page.getByRole('button', { name: 'Vergrößern (+)' }).click();
-  await page.waitForTimeout(500); // zoom transition
-  const a = (await word(page, 'Tee').boundingBox())!;
-  const b = (await word(page, 'Kaffee').boundingBox())!;
+  await page.waitForTimeout(500); // fit transition
+  const box = (await viewport(page).boundingBox())!;
+  // Pan off-centre by dragging empty space (top-left corner of the box) …
+  const fitTransform = await world(page).evaluate((el) => (el as HTMLElement).style.transform);
+  await page.mouse.move(box.x + 6, box.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 126, box.y + 46, { steps: 8 });
+  await page.mouse.up();
+  expect(await world(page).evaluate((el) => (el as HTMLElement).style.transform)).not.toBe(fitTransform);
+  // … then wheel-zoom around an off-centre point.
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.35);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(() => scaleOf(page)).toBeGreaterThan(1);
+  // Source: the visible word nearest the box centre; target: the visible
+  // word farthest from it (outer ring), both fully inside the box.
+  const visible = await world(page).evaluate((el, b) => {
+    return Array.from(el.querySelectorAll<HTMLElement>(':scope > span'))
+      .map((s) => {
+        const r = s.getBoundingClientRect();
+        return { text: s.textContent ?? '', x: r.x, y: r.y, w: r.width, h: r.height };
+      })
+      .filter((r) => r.x >= b.x && r.y >= b.y && r.x + r.w <= b.x + b.width && r.y + r.h <= b.y + b.height);
+  }, box);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const dist = (r: { x: number; y: number; w: number; h: number }, px: number, py: number) =>
+    Math.hypot(r.x + r.w / 2 - px, r.y + r.h / 2 - py);
+  const source = [...visible].sort((p, q) => dist(p, cx, cy) - dist(q, cx, cy))[0];
+  const target = [...visible]
+    .filter((r) => r !== source)
+    .sort((p, q) => dist(q, cx, cy) - dist(p, cx, cy))[0];
+  expect(source && target, `visible: ${visible.length}`).toBeTruthy();
   const merged = page.waitForRequest(
     (r) => r.method() === 'POST' && /\/wordcloud\/\d+\/moderation/.test(r.url()),
   );
-  await page.mouse.move(a.x + a.width * 0.3, a.y + a.height / 2);
+  await page.mouse.move(source.x + source.w * 0.3, source.y + source.h / 2);
   await page.mouse.down();
-  await page.mouse.move(b.x + b.width * 0.4, b.y + b.height / 2, { steps: 12 });
+  await page.mouse.move(target.x + target.w * 0.4, target.y + target.h / 2, { steps: 12 });
   await page.mouse.up();
   const body = (await merged).postDataJSON();
   expect(body.op).toBe('merge');
-  expect(body.label).toBe('Kaffee');
+  expect(body.label).toBe(target.text);
   expect(body.keys.length).toBeGreaterThanOrEqual(2);
 });

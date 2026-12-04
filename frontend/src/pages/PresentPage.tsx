@@ -3696,6 +3696,7 @@ function WordCloud({
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (dragRef.current) return; // the layout holds still during a merge drag
       const rect = el.getBoundingClientRect();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       // Trackpad pinch arrives as wheel + ctrlKey with small deltas.
@@ -3755,7 +3756,6 @@ function WordCloud({
   };
   const onBoxPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     startGesture();
   };
@@ -3764,16 +3764,27 @@ function WordCloud({
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current;
     if (!g) return;
+    // Captured only once it really is a gesture (plain clicks still reach
+    // the words), so moves beyond the box keep coming.
+    const capture = () => {
+      try {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* pointer already gone */
+      }
+    };
     if (g.kind === "pan") {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;
       if (!g.moved && Math.abs(dx) + Math.abs(dy) <= 3) return;
+      if (!g.moved) capture();
       g.moved = true;
       manual.current = true;
       setView({ ...g.view, x: g.view.x + dx, y: g.view.y + dy, smooth: false });
     } else {
       const [a, b] = [...pointers.current.values()];
       if (!a || !b) return;
+      capture();
       const rect = boxRef.current!.getBoundingClientRect();
       const mid = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
       const z = zoomAround(g.view, Math.hypot(a.x - b.x, a.y - b.y) / g.dist, g.mid.x, g.mid.y);
