@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
-import { ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, Pencil, Redo2, Sparkles, ThumbsUp, Timer, Undo2, Unlink, Users, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, Maximize2, Minus, Pencil, Plus, Redo2, Sparkles, ThumbsUp, Timer, Undo2, Unlink, Users, X } from "lucide-react";
 import {
   API_BASE_URL,
   aiErrorText,
@@ -34,6 +34,16 @@ import ProgressPill from "../results/ProgressPill";
 import PriorityBar from "../results/PriorityBar";
 import OrderingResult from "../results/OrderingResult";
 import { useReducedMotion } from "../results/motion";
+import WordCloudTermList from "../results/WordCloudTermList";
+import {
+  ZOOM_STEP,
+  cloudBounds,
+  fitView,
+  isTextField,
+  wordId,
+  zoomAround,
+  type View,
+} from "../results/wordCloudViewport";
 import MindMap, { AI_MARK, hiddenMindmapNodes, mindmapBranchHues } from "../results/MindMap";
 import MindmapRanking, { rankMindmap } from "../results/MindmapRanking";
 import { useMindmapModeration } from "../results/mindmapModeration";
@@ -112,19 +122,6 @@ function useEventSource(code: string | null, onState: (s: LiveState) => void) {
     source.onmessage = (event) => onState(JSON.parse(event.data));
     return () => source.close();
   }, [code, onState]);
-}
-
-/** True while the presenter types in a text field (drawer inputs, the AI
- *  grouping textarea, …): beamer shortcuts must not fire then. */
-const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "number", "password", "tel"]);
-function isTextField(target: EventTarget | null): target is HTMLElement {
-  const el = target as HTMLElement | null;
-  if (!el || typeof el.tagName !== "string") return false;
-  if (el.tagName === "INPUT") {
-    // `.type` reports "text" for a missing/unknown type attribute.
-    return TEXT_INPUT_TYPES.has((el as HTMLInputElement).type);
-  }
-  return el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 }
 
 /** Marks the word-cloud drawers and their edge handles (see `onKey`). */
@@ -2511,6 +2508,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                 <WordCloud
                   words={rampWords(state.words ?? [])}
                   animate
+                  keys
                   onModerate={expert ? onModerateWord : undefined}
                 />
               )
@@ -3114,7 +3112,7 @@ function WalkthroughResultBody({
     return (item.words ?? []).length === 0 ? (
       <p className="mt-8 text-center text-slate-400">{t("No terms yet …")}</p>
     ) : (
-      <WordCloud words={rampWords(item.words ?? [])} />
+      <WordCloud words={rampWords(item.words ?? [])} keys />
     );
   }
 
@@ -3581,8 +3579,6 @@ function rampWords(words: { text: string; count: number; keys?: string[] }[]): C
   }));
 }
 
-const wordId = (w: { text: string; keys?: string[] }) =>
-  w.keys?.length ? w.keys.join("|") : w.text;
 
 function WordCloud({
   words,
@@ -3590,6 +3586,7 @@ function WordCloud({
   heightClass = "h-[62vh]",
   animate: animateProp = false,
   onModerate,
+  keys = false,
 }: {
   words: CloudWord[];
   scale?: number;
@@ -3597,6 +3594,8 @@ function WordCloud({
   animate?: boolean;
   // Presenter curation (#Wortwolke): hide a term, or merge one word onto another.
   onModerate?: (op: "hide" | "merge", keys: string[], label?: string) => void;
+  /** Window keys + / − / 0 zoom and fit this cloud (#368). One cloud per view. */
+  keys?: boolean;
 }) {
   // Stable first-seen order (new terms appended). Laying out in this order —
   // rather than re-sorting by count every update — keeps a word roughly where
@@ -3613,7 +3612,6 @@ function WordCloud({
   // so the drop target doesn't wander as votes keep arriving.
   const [dragging, setDragging] = useState(false);
   const frozen = useRef<PlacedWord[] | null>(null);
-  const centerRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ keys: string[]; id: string; moved: boolean } | null>(null);
   // The word being dragged, rendered as a ghost that follows the cursor.
   const [ghost, setGhost] = useState<
@@ -3632,16 +3630,171 @@ function WordCloud({
     return laid;
   }, [words, scale, dragging]);
 
+  // --- viewport (#368): the words keep their layout coordinates inside a
+  // "world" drawn as translate(x,y) scale(s); auto-fit until the presenter
+  // zooms or pans, then new votes leave the view alone ("Fit" resumes). ---
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const update = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const [view, setView] = useState<View & { smooth: boolean }>({ s: 1, x: 0, y: 0, smooth: false });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const manual = useRef(false);
+  const fitted = useRef(false);
+  const fitTarget = useMemo(
+    () => fitView(cloudBounds(placed), size.w, size.h),
+    [placed, size.w, size.h],
+  );
+  useLayoutEffect(() => {
+    if (size.w === 0 || manual.current) return;
+    setView({ ...fitTarget, smooth: fitted.current });
+    fitted.current = true;
+  }, [fitTarget, size.w]);
+
+  const zoomAt = (factor: number, px: number, py: number, smooth: boolean) => {
+    manual.current = true;
+    setView({ ...zoomAround(viewRef.current, factor, px, py), smooth });
+  };
+  const zoomCentre = (factor: number) => {
+    const el = boxRef.current;
+    if (!el) return;
+    zoomAt(factor, el.clientWidth / 2, el.clientHeight / 2, true);
+  };
+  const fit = () => {
+    manual.current = false;
+    const el = boxRef.current;
+    if (!el) return;
+    setView({ ...fitView(cloudBounds(frozen.current ?? []), el.clientWidth, el.clientHeight), smooth: true });
+  };
+  const actions = useRef({ zoomAt, zoomCentre, fit });
+  actions.current = { zoomAt, zoomCentre, fit };
+
+  // Wheel zoom around the cursor (native listener: React's is passive).
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (dragRef.current) return; // the layout holds still during a merge drag
+      const rect = el.getBoundingClientRect();
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      // Trackpad pinch arrives as wheel + ctrlKey with small deltas.
+      const factor = Math.exp(-delta * (e.ctrlKey ? 0.012 : 0.0015));
+      actions.current.zoomAt(
+        Math.min(1.35, Math.max(1 / 1.35, factor)),
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+        false,
+      );
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  // Keys: + / − zoom, 0 fit. Arrows stay the presenter's navigation.
+  useEffect(() => {
+    if (!keys) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTextField(e.target)) return;
+      let handled = true;
+      if (e.key === "+" || e.key === "=") actions.current.zoomCentre(ZOOM_STEP);
+      else if (e.key === "-" || e.key === "_") actions.current.zoomCentre(1 / ZOOM_STEP);
+      else if (e.key === "0") actions.current.fit();
+      else handled = false;
+      if (handled) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [keys]);
+
+  // Pan with one pointer, pinch with two (touch). A merge drag on a word
+  // stops propagation in `startDrag`, so it never reaches this.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<
+    | { kind: "pan"; sx: number; sy: number; view: View; moved: boolean }
+    | { kind: "pinch"; dist: number; mid: { x: number; y: number }; view: View }
+    | null
+  >(null);
+  const startGesture = () => {
+    const pts = [...pointers.current.values()];
+    const v = { s: viewRef.current.s, x: viewRef.current.x, y: viewRef.current.y };
+    if (pts.length >= 2) {
+      const rect = boxRef.current!.getBoundingClientRect();
+      const [a, b] = pts;
+      gesture.current = {
+        kind: "pinch",
+        dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        mid: { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top },
+        view: v,
+      };
+    } else if (pts.length === 1) {
+      gesture.current = { kind: "pan", sx: pts[0].x, sy: pts[0].y, view: v, moved: false };
+    } else {
+      gesture.current = null;
+    }
+  };
+  const onBoxPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    startGesture();
+  };
+  const onBoxPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture.current;
+    if (!g) return;
+    // Captured only once it really is a gesture (plain clicks still reach
+    // the words), so moves beyond the box keep coming.
+    const capture = () => {
+      try {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* pointer already gone */
+      }
+    };
+    if (g.kind === "pan") {
+      const dx = e.clientX - g.sx;
+      const dy = e.clientY - g.sy;
+      if (!g.moved && Math.abs(dx) + Math.abs(dy) <= 3) return;
+      if (!g.moved) capture();
+      g.moved = true;
+      manual.current = true;
+      setView({ ...g.view, x: g.view.x + dx, y: g.view.y + dy, smooth: false });
+    } else {
+      const [a, b] = [...pointers.current.values()];
+      if (!a || !b) return;
+      capture();
+      const rect = boxRef.current!.getBoundingClientRect();
+      const mid = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
+      const z = zoomAround(g.view, Math.hypot(a.x - b.x, a.y - b.y) / g.dist, g.mid.x, g.mid.y);
+      manual.current = true;
+      setView({ s: z.s, x: z.x + mid.x - g.mid.x, y: z.y + mid.y - g.mid.y, smooth: false });
+    }
+  };
+  const onBoxPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.delete(e.pointerId)) return;
+    startGesture();
+  };
+
   // Press-drag a word onto another to merge (pointer-based, no lib). Document
   // listeners keep the drag tracking off the small target; a drag that barely
   // moves is treated as a click (the × handles hide instead).
   function startDrag(e: React.PointerEvent, w: PlacedWord) {
     if (!onModerate) return;
+    e.stopPropagation(); // a merge drag, not a pan
     dragRef.current = { keys: w.keys ?? [], id: wordId(w), moved: false };
     const sx = e.clientX;
     const sy = e.clientY;
     setDragging(true);
-    setGhost({ id: wordId(w), text: w.text, color: w.color, size: w.size, x: sx, y: sy });
+    setGhost({ id: wordId(w), text: w.text, color: w.color, size: w.size * viewRef.current.s, x: sx, y: sy });
     const move = (ev: PointerEvent) => {
       if (dragRef.current && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 6) {
         dragRef.current.moved = true;
@@ -3655,10 +3808,12 @@ function WordCloud({
       dragRef.current = null;
       setDragging(false);
       setGhost(null);
-      const rect = centerRef.current?.getBoundingClientRect();
+      const rect = boxRef.current?.getBoundingClientRect();
       if (!drag || !drag.moved || !rect || !onModerate) return;
-      const px = ev.clientX - rect.left;
-      const py = ev.clientY - rect.top;
+      // Hit-test in world (layout) coordinates: undo the pan and zoom.
+      const v = viewRef.current;
+      const px = (ev.clientX - rect.left - v.x) / v.s;
+      const py = (ev.clientY - rect.top - v.y) / v.s;
       const target = (frozen.current ?? []).find((p) => {
         if (wordId(p) === drag.id || !p.keys?.length) return false;
         const halfW = (p.text.length * p.size * 0.6) / 2 + 6;
@@ -3673,6 +3828,9 @@ function WordCloud({
   // Only the 40 most frequent terms fit the beamer legibly; flag the rest so a
   // long tail isn't silently dropped (#Wortwolke).
   const hidden = Math.max(0, words.length - placed.length);
+  // Term list panel (#367): every term, incl. the tail outside the cloud.
+  const [listOpen, setListOpen] = useState(false);
+  const inCloud = useMemo(() => new Set(placed.map(wordId)), [placed]);
 
   // Diff against the previous render (updated in an effect, so the render body
   // still sees the prior counts): brand-new terms fly in, terms that gained
@@ -3687,14 +3845,57 @@ function WordCloud({
     prev.current = new Map(placed.map((w) => [w.text, w.count]));
   });
 
+  // Toolbar buttons drop focus after a click so Space/Enter keep driving
+  // the presentation instead of re-pressing the button.
+  const toolButton = (label: string, onClick: () => void, icon: React.ReactNode) => (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={(e) => {
+        onClick();
+        e.currentTarget.blur();
+      }}
+      className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+    >
+      {icon}
+    </button>
+  );
+
+  // Like `toolButton`: drop focus so Enter/Space keep driving the presentation
+  // (and don't re-open the list once it closes).
+  const openList = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+    setListOpen(true);
+  };
+  const termButton = "rounded px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700";
+
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className={`relative ${heightClass}`}>
+      <div
+        ref={boxRef}
+        data-testid="wc-viewport"
+        className={`relative cursor-grab overflow-hidden active:cursor-grabbing ${heightClass}`}
+        style={{ touchAction: "none" }}
+        onPointerDown={onBoxPointerDown}
+        onPointerMove={onBoxPointerMove}
+        onPointerUp={onBoxPointerUp}
+        onPointerCancel={onBoxPointerUp}
+      >
         <style>{`
         @keyframes wc-fly { from { opacity: 0; transform: translate(-50%,-50%) translateX(var(--wc-fly, 640px)); } 55% { opacity: 1; } to { opacity: 1; transform: translate(-50%,-50%) translateX(0); } }
         @keyframes wc-pulse { 0%, 100% { filter: none; } 30% { filter: drop-shadow(0 0 14px currentColor); } }
       `}</style>
-      <div className="absolute left-1/2 top-1/2" ref={centerRef}>
+      <div
+        data-testid="wc-world"
+        data-scale={view.s.toFixed(3)}
+        className="absolute left-0 top-0"
+        style={{
+          transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`,
+          transformOrigin: "0 0",
+          transition: view.smooth && !reduced ? "transform 300ms ease-out" : undefined,
+        }}
+      >
         {placed.map((w) => {
           const fresh = animate && isNew(w.text);
           const grew = animate && isGrown(w.text, w.count);
@@ -3765,10 +3966,35 @@ function WordCloud({
           {ghost.text}
         </span>
       )}
-      {hidden > 0 && (
-        <div className="mt-8 text-center text-sm text-slate-400">
-          {t("+{{count}} more terms", { count: hidden })}
+      {words.length > 0 && (
+        <div
+          data-testid="wc-toolbar"
+          data-help-inline=""
+          className="mt-2 flex flex-wrap items-center justify-center gap-3 text-sm text-slate-400"
+        >
+          {hidden > 0 && (
+            <button type="button" onClick={openList} className={termButton}>
+              {t("+{{count}} more terms", { count: hidden })}
+            </button>
+          )}
+          {/* One help card per control: only this button carries wc.terms. */}
+          <button type="button" data-help="wc.terms" onClick={openList} className={termButton}>
+            {t("All terms ({{count}})", { count: words.length })}
+          </button>
+          <div data-help="wc.zoom" className="flex items-center gap-0.5">
+            {toolButton(t("Zoom out (−)"), () => actions.current.zoomCentre(1 / ZOOM_STEP), <Minus className="h-4 w-4" />)}
+            {toolButton(t("Zoom in (+)"), () => actions.current.zoomCentre(ZOOM_STEP), <Plus className="h-4 w-4" />)}
+            {toolButton(t("Fit to screen (0)"), () => actions.current.fit(), <Maximize2 className="h-4 w-4" />)}
+          </div>
         </div>
+      )}
+      {listOpen && (
+        <WordCloudTermList
+          words={words}
+          inCloud={inCloud}
+          onHide={onModerate ? (k) => onModerate("hide", k) : undefined}
+          onClose={() => setListOpen(false)}
+        />
       )}
     </div>
   );
@@ -3909,7 +4135,7 @@ function WordCloudAiView({
     if (ai.merged.length === 0) {
       return <p className="mt-8 text-center text-slate-400">{t("No terms yet …")}</p>;
     }
-    return <WordCloud words={rampWords(ai.merged)} animate onModerate={onModerate} />;
+    return <WordCloud words={rampWords(ai.merged)} animate keys onModerate={onModerate} />;
   }
   if (ai.clusters.length === 0) {
     return <p className="mt-8 text-center text-slate-400">{t("No terms yet …")}</p>;
@@ -4309,7 +4535,7 @@ function GroupedWordClouds({
   });
   return (
     <div>
-      <WordCloud words={words} heightClass="h-[56vh]" animate onModerate={onModerate} />
+      <WordCloud words={words} heightClass="h-[56vh]" animate keys onModerate={onModerate} />
       {/* Legend down the left edge, lower area, one category per line. */}
       <div className="fixed bottom-32 left-6 z-10 flex flex-col gap-2">
         {visible.map((cluster, i) => (

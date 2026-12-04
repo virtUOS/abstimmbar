@@ -109,6 +109,13 @@ The cloud grows live as answers come in (if enabled in the editor) —
 frequent terms appear larger. Abstimmbar merges identical terms on its own,
 regardless of upper or lower case.
 
+The cloud fits itself into the available space. Zoom with the mouse wheel
+(or a pinch on the touchpad) and drag to move it; the buttons below the
+cloud and the keys **+** / **−** zoom, **0** fits it again. The cloud shows
+the 40 most frequent terms; **All terms** below the cloud opens a list of
+every term with its count, sorted **By frequency** or **A–Z**. Terms outside
+the cloud are marked there and, in expert mode, can be hidden as well.
+
 ### Merging and hiding terms (expert mode)
 
 Participants often mean the same thing with different words (“feedback”,
