@@ -1516,6 +1516,115 @@ class TimerTests(LiveTestCase):
         self.assertIsNotNone(run.opened_at)
 
 
+class GraceTests(LiveTestCase):
+    """#366: a free-text answer is accepted for a few seconds after its
+    question left the OPEN phase."""
+
+    def setUp(self):
+        super().setUp()
+        self.q1 = Question.objects.create(
+            question_set=self.question_set, kind=Question.Kind.OPEN_TEXT,
+            text="<p>Q1</p>", position=1,
+        )
+        self.q2 = Question.objects.create(
+            question_set=self.question_set, kind=Question.Kind.OPEN_TEXT,
+            text="<p>Q2</p>", position=2,
+        )
+        self.q3 = Question.objects.create(
+            question_set=self.question_set, kind=Question.Kind.OPEN_TEXT,
+            text="<p>Q3</p>", position=3,
+        )
+        self.client.force_login(self.owner)
+        self.run_obj = Run.objects.create(question_set=self.question_set)
+        self.token = None
+
+    def control(self, **payload):
+        response = self.client.post(
+            f"/api/runs/{self.run_obj.pk}/control/", payload,
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def participant_vote(self, question, **payload):
+        # A participant is anonymous: use a fresh client without the owner session.
+        if self.token is None:
+            self.token = Client().post(
+                f"/api/live/rooms/{self.room.code}/join/", {},
+                content_type="application/json",
+            ).json()["token"]
+        return Client().post(
+            f"/api/live/rooms/{self.room.code}/vote/",
+            {"token": self.token, "question": question.pk, **payload},
+            content_type="application/json",
+        )
+
+    def test_grace_vote_after_moving_on(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="open", question=self.q2.pk)
+        response = self.participant_vote(self.q1, text="spät")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Vote.objects.get().question, self.q1)
+
+    def test_grace_vote_after_close(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="closed")
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 201)
+
+    def test_grace_expired_rejected(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="closed")
+        Run.objects.filter(pk=self.run_obj.pk).update(
+            grace_until=timezone.now() - timezone.timedelta(seconds=1)
+        )
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 409)
+
+    def test_grace_replaced_by_next_question(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="open", question=self.q2.pk)
+        self.control(phase="open", question=self.q3.pk)
+        self.assertEqual(self.participant_vote(self.q1, text="a").status_code, 409)
+        self.assertEqual(self.participant_vote(self.q2, text="b").status_code, 201)
+
+    def test_no_grace_for_single_choice(self):
+        self.control(phase="open", question=self.question.pk)
+        self.control(phase="closed")
+        response = self.participant_vote(self.question, options=[self.correct.pk])
+        self.assertEqual(response.status_code, 409)
+
+    def test_no_grace_after_timer_expired(self):
+        self.q1.time_limit = 5
+        self.q1.save()
+        self.control(phase="open", question=self.q1.pk)
+        Run.objects.filter(pk=self.run_obj.pk).update(
+            opened_at=timezone.now() - timezone.timedelta(seconds=10)
+        )
+        self.control(phase="closed")
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 409)
+
+    def test_grace_on_presenter_away_close(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(away=True)
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 201)
+
+    def test_grace_respects_single_answer(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.assertEqual(self.participant_vote(self.q1, text="a").status_code, 201)
+        self.control(phase="open", question=self.q2.pk)
+        self.assertEqual(self.participant_vote(self.q1, text="b").status_code, 409)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_reopening_same_question_starts_no_grace(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="open", question=self.q1.pk)
+        self.run_obj.refresh_from_db()
+        self.assertIsNone(self.run_obj.grace_question_id)
+
+    def test_live_vote_without_question_unchanged(self):
+        self.control(phase="open", question=self.q1.pk)
+        token = self.join()
+        self.assertEqual(self.vote(token, text="hallo").status_code, 201)
+
+
 class RevealTests(LiveTestCase):
     def test_reveal_flag_via_control(self):
         self.client.force_login(self.owner)
