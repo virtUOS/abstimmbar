@@ -712,3 +712,23 @@ msgstr "Keine Fragen erkannt. Bitte prüfen Sie das Format."
 #: rooms/question_import/detect.py
 msgid "The text is longer than 1 MB."
 msgstr "Der Text ist länger als 1 MB."
+
+#: live/templates/live/participant.html
+msgid "The question has ended. Send your answer anyway?"
+msgstr "Die Frage wurde beendet. Ihre Antwort noch abschicken?"
+
+#: live/templates/live/participant.html
+msgid "Send"
+msgstr "Abschicken"
+
+#: live/templates/live/participant.html
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: live/templates/live/participant.html
+msgid "Your answer was sent."
+msgstr "Ihre Antwort wurde übermittelt."
+
+#: live/templates/live/participant.html
+msgid "The time to send has run out."
+msgstr "Die Frist ist abgelaufen."

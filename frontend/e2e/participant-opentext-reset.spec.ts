@@ -111,3 +111,61 @@ for (const [flow, steps] of Object.entries(FLOWS)) {
     }
   });
 }
+
+// Grace (#366): moving on while a typed answer is unsent offers to send it.
+async function graceSetup(page: any, browser: any, trackRoom: any) {
+  const seed = await createRoomWithQuestions(
+    page.request, ['open_text', 'open_text'], 'Grace', trackRoom, 'E2E Freetext',
+  );
+  const api = apiClient(page.request);
+  const runId = await startRun(api, seed.setId);
+  const ctx = await browser.newContext({ locale: 'de-DE' });
+  const p = await ctx.newPage();
+  await p.goto(`${API_BASE_URL}/p/${seed.code}/`);
+  await control(api, runId, 'open', seed.questions[0].id);
+  await expect(p.locator('#opentext-input')).toBeVisible();
+  return { seed, api, runId, ctx, p };
+}
+
+test('grace card sends an unsent answer', async ({ page, browser, trackRoom }) => {
+  const { seed, api, runId, ctx, p } = await graceSetup(page, browser, trackRoom);
+  try {
+    await p.locator('#opentext-input').fill('spät eingereicht');
+    await control(api, runId, 'open', seed.questions[1].id);
+    await expect(p.locator('#grace')).toBeVisible();
+    await expect(p.locator('#grace')).toContainText('Die Frage wurde beendet');
+    await p.locator('#grace-send').click();
+    await expect(p.locator('#grace')).toContainText('Ihre Antwort wurde übermittelt.');
+    await expect(p.locator('#grace')).toBeHidden({ timeout: 5000 });
+    const results = await api.get(`/api/question-sets/${seed.setId}/results/`);
+    expect(JSON.stringify(results)).toContain('spät eingereicht');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('no grace card after submitting', async ({ page, browser, trackRoom }) => {
+  const { seed, api, runId, ctx, p } = await graceSetup(page, browser, trackRoom);
+  try {
+    await p.locator('#opentext-input').fill('abgeschickt');
+    await p.locator('#opentext button[type="submit"], #opentext button').first().click();
+    await expect(p.locator('#done')).toBeVisible();
+    await control(api, runId, 'open', seed.questions[1].id);
+    await p.waitForTimeout(600);
+    await expect(p.locator('#grace')).toBeHidden();
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('grace card expires', async ({ page, browser, trackRoom }) => {
+  const { seed, api, runId, ctx, p } = await graceSetup(page, browser, trackRoom);
+  try {
+    await p.locator('#opentext-input').fill('zu spät');
+    await control(api, runId, 'open', seed.questions[1].id);
+    await expect(p.locator('#grace')).toBeVisible();
+    await expect(p.locator('#grace')).toBeHidden({ timeout: 13000 });
+  } finally {
+    await ctx.close();
+  }
+});

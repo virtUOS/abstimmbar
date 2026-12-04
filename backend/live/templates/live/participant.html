@@ -36,6 +36,15 @@ multi-line note must use {% comment %} or it renders as text.)
 <h1 id="title">{{ room.title }}</h1>
 <p class="soft" id="subtitle">{% trans "Connecting …" %}</p>
 
+<section id="grace" hidden role="status" style="margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
+  <p id="grace-text" style="margin:0 0 10px">{% trans "The question has ended. Send your answer anyway?" %}</p>
+  <div id="grace-actions">
+    <p class="soft" style="margin:0 0 8px"><span id="grace-left"></span></p>
+    <button class="primary" type="button" id="grace-send">{% trans "Send" %}</button>
+    <button type="button" id="grace-discard">{% trans "Discard" %}</button>
+  </div>
+</section>
+
 <section id="waiting" class="center" hidden>
   <div class="emoji"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></div>
   <p id="waiting-text">{% trans "The vote has not started yet." %}</p>
@@ -529,6 +538,9 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     notStarted: "{% trans 'The vote has not started yet.' %}",
     almostThere: "{% trans 'Almost there — look at the screen.' %}",
     countdownLeft: "{% trans '{n}s left' %}",
+    graceSent: "{% trans 'Your answer was sent.' %}",
+    graceAsk: "{% trans 'The question has ended. Send your answer anyway?' %}",
+    graceExpired: "{% trans 'The time to send has run out.' %}",
     correct: "{% trans 'Correct!' %}",
     incorrect: "{% trans 'Not quite right.' %}",
     answerSaved: "{% trans 'Answer saved.' %}",
@@ -2223,8 +2235,68 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
   const reviewOpenBtn = document.getElementById("review-open");
   const reviewWrap = document.getElementById("review-wrap");
 
+  // Free-text grace (#366): the question moved on while a typed answer was
+  // still unsent → offer to send it for a few seconds (server window: 12 s).
+  const GRACE_SECONDS = 10;
+  let graceTrack = null; // {key, mark, question} of the OPEN free-text question shown last
+  let graceDraft = null; // {question, text, until} while the card is up
+  let graceTimer = null;
+  let graceHideTimer = null;
+  function graceHide() {
+    window.clearInterval(graceTimer);
+    window.clearTimeout(graceHideTimer);
+    graceDraft = null;
+    document.getElementById("grace").hidden = true;
+  }
+  function graceTick() {
+    if (!graceDraft) return;
+    const left = Math.ceil((graceDraft.until - Date.now()) / 1000);
+    if (left <= 0) { graceHide(); return; }
+    document.getElementById("grace-left").textContent = "⏱ " + I18N.countdownLeft.replace("{n}", String(left));
+  }
+  function graceShow(question, text) {
+    graceHide();
+    graceDraft = { question, text, until: Date.now() + GRACE_SECONDS * 1000 };
+    document.getElementById("grace-text").textContent = I18N.graceAsk;
+    document.getElementById("grace-actions").hidden = false;
+    document.getElementById("grace").hidden = false;
+    graceTick();
+    graceTimer = window.setInterval(graceTick, 250);
+  }
+  function graceResult(message) {
+    window.clearInterval(graceTimer);
+    graceDraft = null;
+    document.getElementById("grace-text").textContent = message;
+    document.getElementById("grace-actions").hidden = true;
+    graceHideTimer = window.setTimeout(graceHide, 2000);
+  }
+  function graceTrackState() {
+    const q = state.question;
+    const live = state.mode !== "self_paced" && !PREVIEW && state.phase === "open" && q && q.kind === "open_text";
+    const key = live ? voteMark() : null;
+    if (graceTrack && graceTrack.key !== key) {
+      const text = document.getElementById("opentext-input").value.trim();
+      if (text && votedFor() !== graceTrack.key) graceShow(graceTrack.question, text);
+    }
+    graceTrack = live ? { key, question: q } : null;
+  }
+  document.getElementById("grace-discard").addEventListener("click", graceHide);
+  document.getElementById("grace-send").addEventListener("click", async () => {
+    if (!graceDraft) return;
+    const { question, text } = graceDraft;
+    window.clearInterval(graceTimer);
+    let ok = false;
+    try {
+      const response = await post(`/api/live/rooms/${CODE}/vote/`, { token, text, question: question.id });
+      ok = response.status === 201;
+    } catch (e) { /* network error → treated as too late */ }
+    if (ok) recordAnswer(question, { text });
+    graceResult(ok ? I18N.graceSent : I18N.graceExpired);
+  });
+
   function render() {
     if (!state) return;
+    graceTrackState();
     const prevOpenMark = lastOpenMark;
     lastOpenMark = state.phase === "open" && state.question ? voteMark() : null;
     const setTitle = locText(state.set_title);

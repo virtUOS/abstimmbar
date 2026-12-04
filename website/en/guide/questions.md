@@ -77,7 +77,9 @@ together.
 
 - **Free text** — open answers (up to 500 characters), shown as a list.
   Optionally with a **model solution** and AI evaluation (see
-  [AI assistance](ai-assistance.md)).
+  [AI assistance](ai-assistance.md)). If the presenter moves on while a
+  participant still has unsent text in the field, they can send it for another
+  10 seconds.
 - **Word cloud** — short terms that grow into a cloud live (identical words
   are merged, even with different upper and lower case). You can set the
   **maximum contributions per person**, whether several terms are
