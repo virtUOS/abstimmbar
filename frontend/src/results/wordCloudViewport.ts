@@ -54,13 +54,20 @@ export function zoomAround(v: View, factor: number, px: number, py: number): Vie
   return { s, x: px - ((px - v.x) * s) / v.s, y: py - ((py - v.y) * s) / v.s };
 }
 
-/** Keys typed into a field must not zoom. */
-export function isTypingTarget(t: EventTarget | null): boolean {
-  const el = t as HTMLElement | null;
+/** True while the presenter types in a text field (drawer inputs, the AI
+ *  grouping textarea, …): beamer shortcuts must not fire then. Shared by the
+ *  presenter's key handler and the word-cloud zoom keys. */
+const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "number", "password", "tel"]);
+export function isTextField(target: EventTarget | null): target is HTMLElement {
+  const el = target as HTMLElement | null;
   if (!el || typeof el.tagName !== "string") return false;
   if (el.tagName === "INPUT") {
-    const type = (el as HTMLInputElement).type;
-    return !["checkbox", "radio", "button", "submit", "range"].includes(type);
+    // `.type` reports "text" for a missing/unknown type attribute.
+    return TEXT_INPUT_TYPES.has((el as HTMLInputElement).type);
   }
   return el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 }
+
+/** Stable id of a word-cloud term: its moderation keys, else its text. */
+export const wordId = (w: { text: string; keys?: string[] }) =>
+  w.keys?.length ? w.keys.join("|") : w.text;

@@ -75,11 +75,26 @@ const world = (page: Page) => page.getByTestId('wc-world');
 const viewport = (page: Page) => page.getByTestId('wc-viewport');
 const scaleOf = async (page: Page) => Number(await world(page).getAttribute('data-scale'));
 const word = (page: Page, text: string) => world(page).getByText(text, { exact: true });
+/** Waits until the world's rendered transform holds still (fit/zoom transition done). */
+async function settle(page: Page) {
+  let prev = '';
+  await expect
+    .poll(
+      async () => {
+        const cur = await world(page).evaluate((el) => getComputedStyle(el).transform);
+        const same = cur === prev;
+        prev = cur;
+        return same;
+      },
+      { intervals: [120] },
+    )
+    .toBe(true);
+}
 
 test('cloud fits below the heading', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
   await expect(word(page, LONG_WORD)).toBeVisible();
-  await page.waitForTimeout(500); // fit transition
+  await settle(page);
   const box = (await viewport(page).boundingBox())!;
   const heading = (await page.locator('p', { hasText: 'Nennen Sie einen Begriff' }).first().boundingBox())!;
   const spans = await world(page).locator(':scope > span').all();
@@ -132,12 +147,12 @@ test('new votes keep a manual zoom', async ({ page, trackRoom }) => {
   const zoomIn = page.getByRole('button', { name: 'Vergrößern (+)' });
   await zoomIn.click();
   await zoomIn.click();
-  await page.waitForTimeout(400);
+  await settle(page);
   const scale = await world(page).getAttribute('data-scale');
   const transform = await world(page).evaluate((el) => (el as HTMLElement).style.transform);
   await vote(page, seed.code, seed.q.id, ['Neuterm', 'Neuterm', 'Neuterm']);
   await expect(word(page, 'Neuterm')).toBeAttached();
-  await page.waitForTimeout(400);
+  await settle(page);
   expect(await world(page).getAttribute('data-scale')).toBe(scale);
   expect(await world(page).evaluate((el) => (el as HTMLElement).style.transform)).toBe(transform);
 });
@@ -157,7 +172,7 @@ test('single term stays at scale 1', async ({ page, trackRoom }) => {
 
 test('merge drop hits the right word when zoomed', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
-  await page.waitForTimeout(500); // fit transition
+  await settle(page);
   const box = (await viewport(page).boundingBox())!;
   // Pan off-centre by dragging empty space (top-left corner of the box) …
   const fitTransform = await world(page).evaluate((el) => (el as HTMLElement).style.transform);
@@ -251,6 +266,9 @@ test('sort toggle', async ({ page, trackRoom }) => {
   const expected = [...az].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
   expect(az).toEqual(expected);
   expect(az).not.toEqual(byCount);
+  // Equal counts (every term after the first three has one vote) → alphabetical.
+  const ties = byCount.slice(3);
+  expect(ties).toEqual([...ties].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' })));
 });
 
 test('hide from the list', async ({ page, trackRoom }) => {
@@ -274,4 +292,58 @@ test('Esc closes the list, not the presentation', async ({ page, trackRoom }) =>
   await expect(page).toHaveURL(/\/sets\/\d+\/present/);
   await expect(word(page, 'Kaffee')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Präsentation verlassen' })).toBeVisible();
+});
+
+test('Enter after closing the list does not advance or reopen', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
+  await expect(termList(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(termList(page)).toBeHidden();
+  // Focus is not left on a toolbar button outside the drawers.
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-testid="wc-toolbar"]') != null)).toBe(false);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500); // negative check: nothing may happen
+  await expect(termList(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Stoppen' })).toBeVisible();
+});
+
+test('help overlay: one card per visible control, list Esc yields to the help', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await expect(page.getByRole('button', { name: '+5 weitere Begriffe' })).toBeVisible();
+  await page.keyboard.press('?');
+  await expect(page.locator('[data-help-overlay]')).toBeVisible();
+  await page.waitForTimeout(500); // handles fade; the overlay re-collects
+  const result = await page.evaluate(() => {
+    const shown = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return false;
+      for (let e: HTMLElement | null = el; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+      }
+      return true;
+    };
+    const visible = Array.from(document.querySelectorAll<HTMLElement>('[data-help]'))
+      .filter((el) => !el.closest('[data-help-overlay]') && shown(el))
+      .map((el) => el.dataset.help ?? '');
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="help-card"]'));
+    return { visible, covered: cards.flatMap((c) => (c.dataset.helpFor ?? '').split(' ')) };
+  });
+  expect(result.visible).toContain('wc.terms');
+  expect(result.visible.filter((h) => h === 'wc.terms')).toHaveLength(1);
+  expect([...new Set(result.covered)].sort()).toEqual([...new Set(result.visible)].sort());
+  expect(result.covered.length).toBe(new Set(result.covered).size);
+  // Close the help, open the list, open the help over it: Esc closes the help first.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-help-overlay]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
+  await expect(termList(page)).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('?');
+  await expect(page.locator('[data-help-overlay]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-help-overlay]')).toHaveCount(0);
+  await expect(termList(page)).toBeVisible();
 });

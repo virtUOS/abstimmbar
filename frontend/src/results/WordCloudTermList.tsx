@@ -5,11 +5,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EyeOff, X } from "lucide-react";
+import { wordId } from "./wordCloudViewport";
 
 type Term = { text: string; count: number; keys?: string[] };
-
-// Same id as PresentPage `wordId` (the `inCloud` set holds those values).
-const termId = (w: { text: string; keys?: string[] }) => (w.keys?.length ? w.keys.join("|") : w.text);
 
 export default function WordCloudTermList({
   words,
@@ -35,12 +33,14 @@ export default function WordCloudTermList({
     return sort === "az" ? list.sort(az) : list.sort((a, b) => b.count - a.count || az(a, b));
   }, [words, sort, i18n.language]);
 
-  // Focus the × on open; give focus back to the opener on close.
+  // Focus the × on open. On close, give focus back only to an opener inside a
+  // word-cloud drawer: a toolbar button keeping focus would turn the next
+  // clicker Enter into "re-open the list" plus "advance the presentation".
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
     return () => {
-      if (before && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
+      if (before && before.isConnected && before.closest("[data-wc-drawer]")) before.focus({ preventScroll: true });
     };
   }, []);
 
@@ -49,6 +49,8 @@ export default function WordCloudTermList({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // The help overlay, opened over the list, takes the first Esc.
+      if (document.querySelector("[data-help-overlay]")) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       e.stopPropagation();
@@ -101,7 +103,7 @@ export default function WordCloudTermList({
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto p-2">
         {sorted.map((w) => {
-          const id = termId(w);
+          const id = wordId(w);
           const shown = inCloud.has(id);
           return (
             <li

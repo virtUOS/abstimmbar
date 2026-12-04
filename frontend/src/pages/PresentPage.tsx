@@ -39,7 +39,8 @@ import {
   ZOOM_STEP,
   cloudBounds,
   fitView,
-  isTypingTarget,
+  isTextField,
+  wordId,
   zoomAround,
   type View,
 } from "../results/wordCloudViewport";
@@ -121,19 +122,6 @@ function useEventSource(code: string | null, onState: (s: LiveState) => void) {
     source.onmessage = (event) => onState(JSON.parse(event.data));
     return () => source.close();
   }, [code, onState]);
-}
-
-/** True while the presenter types in a text field (drawer inputs, the AI
- *  grouping textarea, …): beamer shortcuts must not fire then. */
-const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "number", "password", "tel"]);
-function isTextField(target: EventTarget | null): target is HTMLElement {
-  const el = target as HTMLElement | null;
-  if (!el || typeof el.tagName !== "string") return false;
-  if (el.tagName === "INPUT") {
-    // `.type` reports "text" for a missing/unknown type attribute.
-    return TEXT_INPUT_TYPES.has((el as HTMLInputElement).type);
-  }
-  return el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 }
 
 /** Marks the word-cloud drawers and their edge handles (see `onKey`). */
@@ -3591,8 +3579,6 @@ function rampWords(words: { text: string; count: number; keys?: string[] }[]): C
   }));
 }
 
-const wordId = (w: { text: string; keys?: string[] }) =>
-  w.keys?.length ? w.keys.join("|") : w.text;
 
 function WordCloud({
   words,
@@ -3717,7 +3703,7 @@ function WordCloud({
   useEffect(() => {
     if (!keys) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || isTextField(e.target)) return;
       let handled = true;
       if (e.key === "+" || e.key === "=") actions.current.zoomCentre(ZOOM_STEP);
       else if (e.key === "-" || e.key === "_") actions.current.zoomCentre(1 / ZOOM_STEP);
@@ -3876,6 +3862,12 @@ function WordCloud({
     </button>
   );
 
+  // Like `toolButton`: drop focus so Enter/Space keep driving the presentation
+  // (and don't re-open the list once it closes).
+  const openList = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+    setListOpen(true);
+  };
   const termButton = "rounded px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700";
 
   return (
@@ -3981,11 +3973,12 @@ function WordCloud({
           className="mt-2 flex flex-wrap items-center justify-center gap-3 text-sm text-slate-400"
         >
           {hidden > 0 && (
-            <button type="button" data-help="wc.terms" onClick={() => setListOpen(true)} className={termButton}>
+            <button type="button" onClick={openList} className={termButton}>
               {t("+{{count}} more terms", { count: hidden })}
             </button>
           )}
-          <button type="button" data-help="wc.terms" onClick={() => setListOpen(true)} className={termButton}>
+          {/* One help card per control: only this button carries wc.terms. */}
+          <button type="button" data-help="wc.terms" onClick={openList} className={termButton}>
             {t("All terms ({{count}})", { count: words.length })}
           </button>
           <div data-help="wc.zoom" className="flex items-center gap-0.5">
