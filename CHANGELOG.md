@@ -32,12 +32,16 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 >   `SECURE_PROXY_SSL_HEADER`/`USE_X_FORWARDED_HOST`) bestimmen jetzt auch die
 >   Adressen im Tool-Endpunkte-Panel für die manuelle Registrierung
 >   (bisher `FRONTEND_BASE_URL`).
+> - **Eine Datenbankmigration** (`live.0024_run_grace`); sie läuft beim Start
+>   des Backends automatisch.
 
 ### Hinzugefügt
 
 - Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und
   bietet den QR-Code mit Schriftzug und Link als PNG oder SVG zum Herunterladen – z. B. für Folien,
   schon vor der ersten Abstimmung (#352).
+- Freitext: Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann
+  ihn noch 10 Sekunden lang abschicken (#366).
 
 - LTI Dynamic Registration für Moodle: Im Web-Admin (LTI-Plattformen) lassen
   sich Registrierungs-Links erzeugen (7 Tage gültig, einmal verwendbar,
