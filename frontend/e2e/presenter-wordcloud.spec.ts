@@ -294,7 +294,7 @@ test('Esc closes the list, not the presentation', async ({ page, trackRoom }) =>
   await expect(page.getByRole('button', { name: 'Präsentation verlassen' })).toBeVisible();
 });
 
-test('Enter after closing the list does not advance or reopen', async ({ page, trackRoom }) => {
+test('Enter after closing the list advances once and does not reopen it', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
   await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
   await expect(termList(page)).toBeVisible();
@@ -302,10 +302,13 @@ test('Enter after closing the list does not advance or reopen', async ({ page, t
   await expect(termList(page)).toBeHidden();
   // Focus is not left on a toolbar button outside the drawers.
   expect(await page.evaluate(() => document.activeElement?.closest('[data-testid="wc-toolbar"]') != null)).toBe(false);
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(500); // negative check: nothing may happen
-  await expect(termList(page)).toBeHidden();
+  // Enter is the presenter's clicker "advance" key (here: stop the vote). It
+  // must act only as that — not also re-press the list button.
   await expect(page.getByRole('button', { name: 'Stoppen' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible();
+  await page.waitForTimeout(300); // negative check: the list must not reopen
+  await expect(termList(page)).toBeHidden();
 });
 
 test('help overlay: one card per visible control, list Esc yields to the help', async ({ page, trackRoom }) => {
