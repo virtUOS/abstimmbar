@@ -71,3 +71,43 @@ test('a multi-line free-text answer keeps its line breaks (#294)', async ({ page
     await ctx.close();
   }
 });
+
+// How the presenter moves on: straight "open", or (default) preview → open,
+// optionally after closing / showing results of the first question.
+const FLOWS: Record<string, string[]> = {
+  open: ['open'],
+  'preview, open': ['preview', 'open'],
+  'closed, preview, open': ['closed@1', 'preview', 'open'],
+  'results, preview, open': ['results@1', 'preview', 'open'],
+};
+
+for (const [flow, steps] of Object.entries(FLOWS)) {
+  test(`an unsent draft does not carry over to the next free-text question (${flow})`, async ({ page, browser, trackRoom }) => {
+    const seed = await createRoomWithQuestions(
+      page.request, ['open_text', 'open_text'], 'Draft', trackRoom, 'E2E Freetext',
+    );
+    const api = apiClient(page.request);
+    const runId = await startRun(api, seed.setId);
+    const [first, second] = seed.questions;
+
+    const ctx = await browser.newContext({ locale: 'de-DE' });
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${API_BASE_URL}/p/${seed.code}/`);
+      await control(api, runId, 'open', first.id);
+      const field = p.locator('#opentext-input');
+      await expect(field).toBeVisible();
+      await field.fill('Nicht abgeschickt');
+      // The lecturer moves on without the participant submitting.
+      for (const step of steps) {
+        const [phase, which] = step.split('@');
+        await control(api, runId, phase, which === '1' ? first.id : second.id);
+        await p.waitForTimeout(400);
+      }
+      await expect(field).toBeVisible();
+      await expect(field).toHaveValue('');
+    } finally {
+      await ctx.close();
+    }
+  });
+}
