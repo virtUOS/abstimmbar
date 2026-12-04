@@ -8,6 +8,13 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 
 ## [Unreleased]
 
+> ### Hinweise für den Betrieb
+>
+> - **Eine Datenbankmigration** (`live.0024_run_grace`); sie läuft beim Start
+>   des Backends automatisch.
+> - Keine neuen Umgebungsvariablen. Nach dem Update wie gewohnt die Images
+>   neu ziehen bzw. bauen (siehe „Bestehende Installation aktualisieren“).
+
 ### Hinzugefügt
 
 - Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und

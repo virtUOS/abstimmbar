@@ -5,7 +5,7 @@
  *
  *  Runs as `demo` (API seeding only); the participant is anonymous. Seeds
  *  its own "E2E Freetext …" room and deletes it. No AI calls. */
-import { test, expect, API_BASE_URL } from './fixtures';
+import { test, expect, API_BASE_URL, csrfToken } from './fixtures';
 import { apiClient, control, createRoomWithQuestions, startRun } from './helpers/seed';
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
@@ -134,6 +134,7 @@ test('grace card sends an unsent answer', async ({ page, browser, trackRoom }) =
     await control(api, runId, 'open', seed.questions[1].id);
     await expect(p.locator('#grace')).toBeVisible();
     await expect(p.locator('#grace')).toContainText('Die Frage wurde beendet');
+    await expect(p.locator('#grace-title')).toContainText('Freitext: Was nehmen Sie mit?');
     await p.locator('#grace-send').click();
     await expect(p.locator('#grace')).toContainText('Ihre Antwort wurde übermittelt.');
     await expect(p.locator('#grace')).toBeHidden({ timeout: 5000 });
@@ -180,6 +181,34 @@ test('grace card double click shows success', async ({ page, browser, trackRoom 
     await expect(p.locator('#grace')).toContainText('Ihre Antwort wurde übermittelt.');
     await p.waitForTimeout(500);
     await expect(p.locator('#grace')).not.toContainText('Die Frist ist abgelaufen.');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('no grace card after the timer ran out', async ({ page, browser, trackRoom }) => {
+  const seed = await createRoomWithQuestions(
+    page.request, ['open_text', 'open_text'], 'Timer', trackRoom, 'E2E Freetext',
+  );
+  const csrf = await csrfToken(page.request);
+  const patched = await page.request.fetch(`${API_BASE_URL}/api/questions/${seed.questions[0].id}/`, {
+    method: 'PATCH',
+    headers: csrf ? { 'X-CSRFToken': csrf } : undefined,
+    data: { time_limit: 2 },
+  });
+  expect(patched.ok(), await patched.text()).toBeTruthy();
+  const api = apiClient(page.request);
+  const runId = await startRun(api, seed.setId);
+  const ctx = await browser.newContext({ locale: 'de-DE' });
+  const p = await ctx.newPage();
+  try {
+    await p.goto(`${API_BASE_URL}/p/${seed.code}/`);
+    await control(api, runId, 'open', seed.questions[0].id);
+    await p.locator('#opentext-input').fill('zu langsam');
+    await expect(p.locator('#closed')).toBeVisible({ timeout: 8000 });
+    await control(api, runId, 'open', seed.questions[1].id);
+    await p.waitForTimeout(800);
+    await expect(p.locator('#grace')).toBeHidden();
   } finally {
     await ctx.close();
   }
