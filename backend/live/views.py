@@ -380,6 +380,18 @@ def vote(request, code):
 
     run = active_run(room)
     if run is None:
+        # The run may just have been ended (#366): fall back to a finished live
+        # run whose grace window is still open; the grace check below decides.
+        run = (
+            Run.objects.filter(
+                question_set__room=room, mode=Run.Mode.LIVE,
+                grace_until__gte=timezone.now(),
+            )
+            .select_related("question_set", "grace_question")
+            .order_by("-created_at", "-id")
+            .first()
+        )
+    if run is None:
         return Response({"detail": "Voting is closed."}, status=status.HTTP_409_CONFLICT)
 
     # #366 grace window: a live free-text answer for the question that just

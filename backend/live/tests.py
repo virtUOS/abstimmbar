@@ -1613,6 +1613,27 @@ class GraceTests(LiveTestCase):
         self.assertEqual(self.participant_vote(self.q1, text="b").status_code, 409)
         self.assertEqual(Vote.objects.count(), 1)
 
+    def test_grace_vote_after_finish(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="finished")
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 201)
+        self.assertEqual(Vote.objects.get().run, self.run_obj)
+
+    def test_grace_vote_after_results(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="results")
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 201)
+
+    def test_live_vote_matching_question_id(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.assertEqual(self.participant_vote(self.q1, text="hallo").status_code, 201)
+
+    def test_grace_survives_short_choice_question(self):
+        self.control(phase="open", question=self.q1.pk)
+        self.control(phase="open", question=self.question.pk)
+        self.control(phase="closed")
+        self.assertEqual(self.participant_vote(self.q1, text="spät").status_code, 201)
+
     def test_reopening_same_question_starts_no_grace(self):
         self.control(phase="open", question=self.q1.pk)
         self.control(phase="open", question=self.q1.pk)
