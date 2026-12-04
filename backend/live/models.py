@@ -105,6 +105,13 @@ class Run(TimeStampedModel):
     # #75: when a self-paced run has an overall time limit, the moment it ends.
     # Stamped once at first open; null = no overall limit.
     quiz_ends_at = models.DateTimeField(null=True, blank=True)
+    # #366 grace window: when a live free-text question leaves the OPEN phase,
+    # a participant's still-unsent text is accepted for this question until
+    # ``grace_until`` (see ``_start_grace`` in views.py).
+    grace_question = models.ForeignKey(
+        "rooms.Question", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    grace_until = models.DateTimeField(null=True, blank=True)
     # Presenter pressed "reveal correct answers" (v2): server state, so
     # participant devices can highlight in sync with the beamer.
     answers_revealed = models.BooleanField(default=False)

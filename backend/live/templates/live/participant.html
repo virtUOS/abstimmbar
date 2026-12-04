@@ -36,6 +36,16 @@ multi-line note must use {% comment %} or it renders as text.)
 <h1 id="title">{{ room.title }}</h1>
 <p class="soft" id="subtitle">{% trans "Connecting …" %}</p>
 
+<section id="grace" hidden style="margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
+  <p id="grace-text" role="status" style="margin:0 0 6px">{% trans "The question has ended. Send your answer anyway?" %}</p>
+  <p id="grace-title" class="soft" style="margin:0 0 10px" hidden></p>
+  <div id="grace-actions">
+    <p class="soft" style="margin:0 0 8px" aria-hidden="true"><span id="grace-left"></span></p>
+    <button class="primary" type="button" id="grace-send">{% trans "Send" %}</button>
+    <button type="button" id="grace-discard">{% trans "Discard" %}</button>
+  </div>
+</section>
+
 <section id="waiting" class="center" hidden>
   <div class="emoji"><svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></div>
   <p id="waiting-text">{% trans "The vote has not started yet." %}</p>
@@ -529,6 +539,9 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     notStarted: "{% trans 'The vote has not started yet.' %}",
     almostThere: "{% trans 'Almost there — look at the screen.' %}",
     countdownLeft: "{% trans '{n}s left' %}",
+    graceSent: "{% trans 'Your answer was sent.' %}",
+    graceAsk: "{% trans 'The question has ended. Send your answer anyway?' %}",
+    graceExpired: "{% trans 'The time to send has run out.' %}",
     correct: "{% trans 'Correct!' %}",
     incorrect: "{% trans 'Not quite right.' %}",
     answerSaved: "{% trans 'Answer saved.' %}",
@@ -2223,8 +2236,103 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
   const reviewOpenBtn = document.getElementById("review-open");
   const reviewWrap = document.getElementById("review-wrap");
 
+  // Free-text grace (#366): the question moved on while a typed answer was
+  // still unsent → offer to send it for a few seconds (server window: 12 s).
+  const GRACE_SECONDS = 10;
+  let graceTrack = null; // {key, question, endsAt} of the OPEN free-text question shown last
+  let graceDraft = null; // {question, text, until} while the card is up
+  let graceTimer = null;
+  let graceGen = 0; // bumps with every new card; guards in-flight sends
+  let graceHideTimer = null;
+  function graceHide() {
+    window.clearInterval(graceTimer);
+    window.clearTimeout(graceHideTimer);
+    graceDraft = null;
+    document.getElementById("grace").hidden = true;
+  }
+  function graceTick() {
+    if (!graceDraft) return;
+    const left = Math.ceil((graceDraft.until - Date.now()) / 1000);
+    if (left <= 0) { graceHide(); return; }
+    const label = "⏱ " + I18N.countdownLeft.replace("{n}", String(left));
+    const box = document.getElementById("grace-left");
+    if (box.textContent !== label) box.textContent = label;
+  }
+  function graceShow(question, text) {
+    graceHide();
+    graceDraft = { question, text, until: Date.now() + GRACE_SECONDS * 1000 };
+    graceGen++;
+    document.getElementById("grace-send").disabled = false;
+    document.getElementById("grace-discard").disabled = false;
+    document.getElementById("grace-text").textContent = I18N.graceAsk;
+    const title = document.getElementById("grace-title");
+    const tmp = document.createElement("div");
+    tmp.innerHTML = locText(question.text) || ""; // detached, never inserted
+    let plain = (tmp.textContent || "").replace(/\s+/g, " ").trim();
+    if (plain.length > 80) plain = plain.slice(0, 79).trimEnd() + "…";
+    title.textContent = plain;
+    title.hidden = !plain;
+    document.getElementById("grace-actions").hidden = false;
+    document.getElementById("grace").hidden = false;
+    graceTick();
+    graceTimer = window.setInterval(graceTick, 250);
+  }
+  function graceResult(message) {
+    window.clearInterval(graceTimer);
+    graceDraft = null;
+    document.getElementById("grace-text").textContent = message;
+    document.getElementById("grace-actions").hidden = true;
+    graceHideTimer = window.setTimeout(graceHide, 2000);
+  }
+  function graceTrackState() {
+    const q = state.question;
+    const live = state.mode !== "self_paced" && !PREVIEW && state.phase === "open" && q && q.kind === "open_text";
+    const key = live ? voteMark() : null;
+    if (graceTrack && graceTrack.key !== key) {
+      const text = document.getElementById("opentext-input").value.trim();
+      const expired = graceTrack.endsAt && Date.parse(graceTrack.endsAt) <= Date.now();
+      if (text && !expired && votedFor() !== graceTrack.key) graceShow(graceTrack.question, text);
+    }
+    // Same question re-opened within the grace time: the field still holds
+    // the text, so the card is redundant.
+    if (live && graceDraft && String(graceDraft.question.id) === String(q.id)) graceHide();
+    graceTrack = live ? { key, question: q, endsAt: state.ends_at || null } : null;
+  }
+  document.getElementById("grace-discard").addEventListener("click", graceHide);
+  document.getElementById("grace-send").addEventListener("click", async () => {
+    if (!graceDraft) return;
+    const { question, text } = graceDraft;
+    const gen = graceGen;
+    graceDraft = null; // single-shot: a second click does nothing
+    window.clearInterval(graceTimer);
+    document.getElementById("grace-send").disabled = true;
+    document.getElementById("grace-discard").disabled = true;
+    const abort = new AbortController();
+    const timeout = window.setTimeout(() => abort.abort(), 8000);
+    let ok = false;
+    let answered = false;
+    try {
+      const response = await fetch(`/api/live/rooms/${CODE}/vote/`, {
+        method: "POST", signal: abort.signal,
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+        body: JSON.stringify({ token, text, question: question.id }),
+      });
+      ok = response.status === 201;
+      if (response.status === 409) {
+        // Already answered elsewhere (other tab/device) → not "too late".
+        const body = await response.json().catch(() => ({}));
+        if (body && body.detail === "Already voted.") answered = true;
+      }
+    } catch (e) { /* network error / timeout → treated as too late */ }
+    window.clearTimeout(timeout);
+    if (ok) recordAnswer(question, { text });
+    ok = ok || answered;
+    if (gen === graceGen) graceResult(ok ? I18N.graceSent : I18N.graceExpired);
+  });
+
   function render() {
     if (!state) return;
+    graceTrackState();
     const prevOpenMark = lastOpenMark;
     lastOpenMark = state.phase === "open" && state.question ? voteMark() : null;
     const setTitle = locText(state.set_title);

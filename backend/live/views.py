@@ -338,6 +338,36 @@ def _can_replace_vote(run):
     )
 
 
+GRACE_SECONDS = 12
+
+
+def _as_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _start_grace(run):
+    """#366: the OPEN live free-text question is about to be left — keep
+    accepting its answers for GRACE_SECONDS. Not when its timer already ran
+    out. Call before the phase/question changes; caller saves the fields."""
+    question = run.active_question
+    if (
+        run.mode != Run.Mode.LIVE
+        or run.phase != Run.Phase.OPEN
+        or question is None
+        or question.kind != Question.Kind.OPEN_TEXT
+    ):
+        return
+    if question.time_limit and run.opened_at:
+        deadline = run.opened_at + timezone.timedelta(seconds=question.time_limit)
+        if timezone.now() > deadline:
+            return
+    run.grace_question = question
+    run.grace_until = timezone.now() + timezone.timedelta(seconds=GRACE_SECONDS)
+
+
 @api_view(["POST"])
 def vote(request, code):
     """Record one participant's answer to the currently open question."""
@@ -349,7 +379,40 @@ def vote(request, code):
         return Response({"detail": "Unknown participant token."}, status=403)
 
     run = active_run(room)
-    if run is None or run.phase != Run.Phase.OPEN:
+    if run is None:
+        # The run may just have been ended (#366): fall back to a finished live
+        # run whose grace window is still open; the grace check below decides.
+        run = (
+            Run.objects.filter(
+                question_set__room=room, mode=Run.Mode.LIVE,
+                grace_until__gte=timezone.now(),
+            )
+            .select_related("question_set", "grace_question")
+            .order_by("-created_at", "-id")
+            .first()
+        )
+    if run is None:
+        return Response({"detail": "Voting is closed."}, status=status.HTTP_409_CONFLICT)
+
+    # #366 grace window: a live free-text answer for the question that just
+    # left the OPEN phase is still accepted for GRACE_SECONDS.
+    grace_question = None
+    if run.mode == Run.Mode.LIVE:
+        requested = _as_int(request.data.get("question"))
+        off_question = requested is not None and requested != run.active_question_id
+        if run.phase != Run.Phase.OPEN or off_question:
+            if (
+                requested is not None
+                and requested == run.grace_question_id
+                and run.grace_until
+                and timezone.now() <= run.grace_until
+            ):
+                grace_question = run.grace_question
+            else:
+                return Response(
+                    {"detail": "Voting is closed."}, status=status.HTTP_409_CONFLICT
+                )
+    elif run.phase != Run.Phase.OPEN:
         return Response({"detail": "Voting is closed."}, status=status.HTTP_409_CONFLICT)
 
     if run.mode == Run.Mode.SELF_PACED:
@@ -368,6 +431,10 @@ def vote(request, code):
             deadline = run.quiz_ends_at + timezone.timedelta(seconds=1)
             if timezone.now() > deadline:
                 return Response({"detail": "Time is up."}, status=status.HTTP_409_CONFLICT)
+    elif grace_question is not None:
+        # Grace votes skip the countdown check: the timer had not expired
+        # when the grace window was started.
+        question = grace_question
     else:
         question = run.active_question
         if question is None:
@@ -2143,8 +2210,9 @@ def control_run(request, run_id):
         run.presenter_away = True
         fields = ["presenter_away", "updated_at"]
         if run.phase == Run.Phase.OPEN and run.mode == Run.Mode.LIVE:
+            _start_grace(run)
             run.phase = Run.Phase.CLOSED
-            fields.append("phase")
+            fields += ["phase", "grace_question", "grace_until"]
         run.save(update_fields=fields)
         broadcast(room)
         return Response({"status": "ok", "phase": run.phase})
@@ -2174,6 +2242,15 @@ def control_run(request, run_id):
     phase = request.data.get("phase")
     if phase not in VALID_PHASES:
         return Response({"detail": "Invalid phase."}, status=400)
+
+    if run.phase == Run.Phase.OPEN and (
+        phase != Run.Phase.OPEN
+        or (
+            "question" in request.data
+            and _as_int(request.data["question"]) != run.active_question_id
+        )
+    ):
+        _start_grace(run)
 
     if "question" in request.data:
         question_id = request.data["question"]

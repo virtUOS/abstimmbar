@@ -8,11 +8,20 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 
 ## [Unreleased]
 
+> ### Hinweise für den Betrieb
+>
+> - **Eine Datenbankmigration** (`live.0024_run_grace`); sie läuft beim Start
+>   des Backends automatisch.
+> - Keine neuen Umgebungsvariablen. Nach dem Update wie gewohnt die Images
+>   neu ziehen bzw. bauen (siehe „Bestehende Installation aktualisieren“).
+
 ### Hinzugefügt
 
 - Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und
   bietet den QR-Code mit Schriftzug und Link als PNG oder SVG zum Herunterladen – z. B. für Folien,
   schon vor der ersten Abstimmung (#352).
+- Freitext: Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann
+  ihn noch 10 Sekunden lang abschicken (#366).
 
 ## [1.1.0] – 2026-11-20
 
