@@ -34,6 +34,7 @@ import ProgressPill from "../results/ProgressPill";
 import PriorityBar from "../results/PriorityBar";
 import OrderingResult from "../results/OrderingResult";
 import { useReducedMotion } from "../results/motion";
+import WordCloudTermList from "../results/WordCloudTermList";
 import {
   ZOOM_STEP,
   cloudBounds,
@@ -3841,6 +3842,9 @@ function WordCloud({
   // Only the 40 most frequent terms fit the beamer legibly; flag the rest so a
   // long tail isn't silently dropped (#Wortwolke).
   const hidden = Math.max(0, words.length - placed.length);
+  // Term list panel (#367): every term, incl. the tail outside the cloud.
+  const [listOpen, setListOpen] = useState(false);
+  const inCloud = useMemo(() => new Set(placed.map(wordId)), [placed]);
 
   // Diff against the previous render (updated in an effect, so the render body
   // still sees the prior counts): brand-new terms fly in, terms that gained
@@ -3871,6 +3875,8 @@ function WordCloud({
       {icon}
     </button>
   );
+
+  const termButton = "rounded px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700";
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -3974,13 +3980,28 @@ function WordCloud({
           data-help-inline=""
           className="mt-2 flex flex-wrap items-center justify-center gap-3 text-sm text-slate-400"
         >
-          {hidden > 0 && <span>{t("+{{count}} more terms", { count: hidden })}</span>}
+          {hidden > 0 && (
+            <button type="button" data-help="wc.terms" onClick={() => setListOpen(true)} className={termButton}>
+              {t("+{{count}} more terms", { count: hidden })}
+            </button>
+          )}
+          <button type="button" data-help="wc.terms" onClick={() => setListOpen(true)} className={termButton}>
+            {t("All terms ({{count}})", { count: words.length })}
+          </button>
           <div data-help="wc.zoom" className="flex items-center gap-0.5">
             {toolButton(t("Zoom out (−)"), () => actions.current.zoomCentre(1 / ZOOM_STEP), <Minus className="h-4 w-4" />)}
             {toolButton(t("Zoom in (+)"), () => actions.current.zoomCentre(ZOOM_STEP), <Plus className="h-4 w-4" />)}
             {toolButton(t("Fit to screen (0)"), () => actions.current.fit(), <Maximize2 className="h-4 w-4" />)}
           </div>
         </div>
+      )}
+      {listOpen && (
+        <WordCloudTermList
+          words={words}
+          inCloud={inCloud}
+          onHide={onModerate ? (k) => onModerate("hide", k) : undefined}
+          onClose={() => setListOpen(false)}
+        />
       )}
     </div>
   );

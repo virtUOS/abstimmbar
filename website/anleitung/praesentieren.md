@@ -112,6 +112,14 @@ Die Wolke wächst live mit den Beiträgen (sofern im Editor eingestellt) —
 häufige Begriffe erscheinen größer. Gleiche Begriffe fasst Abstimmbar von
 selbst zusammen, auch bei unterschiedlicher Groß- und Kleinschreibung.
 
+Die Wolke passt sich in den verfügbaren Platz ein. Mit dem Mausrad (oder
+Pinch auf dem Touchpad) zoomen Sie, durch Ziehen verschieben Sie sie; die
+Knöpfe unter der Wolke und die Tasten **+** / **−** zoomen, **0** passt sie
+wieder ein. Die Wolke zeigt die 40 häufigsten Begriffe; **Alle Begriffe**
+unter der Wolke öffnet eine Liste aller Begriffe mit ihrer Anzahl, sortiert
+nach **Häufigkeit** oder **A–Z**. Begriffe außerhalb der Wolke sind dort
+gekennzeichnet und lassen sich im Experten-Modus ebenfalls ausblenden.
+
 ### Begriffe zusammenführen und ausblenden (Experten-Modus)
 
 Oft meinen Teilnehmende dasselbe mit verschiedenen Wörtern („Feedback“,

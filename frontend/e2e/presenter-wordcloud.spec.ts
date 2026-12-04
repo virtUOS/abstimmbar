@@ -201,3 +201,77 @@ test('merge drop hits the right word when zoomed', async ({ page, trackRoom }) =
   expect(body.label).toBe(target.text);
   expect(body.keys.length).toBeGreaterThanOrEqual(2);
 });
+
+// --- Term list (#367) -------------------------------------------------------
+
+const termList = (page: Page) => page.getByRole('dialog', { name: /^Alle Begriffe \(\d+\)$/ });
+const listTerms = (page: Page) =>
+  termList(page).getByRole('listitem').evaluateAll((els) => els.map((e) => e.getAttribute('data-term') ?? ''));
+
+test('overflow button opens the full list', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await page.getByRole('button', { name: '+5 weitere Begriffe' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Alle Begriffe (45)' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('listitem')).toHaveCount(45);
+  const inCloud = new Set(
+    await world(page).locator(':scope > span').evaluateAll((els) => els.map((e) => e.textContent ?? '')),
+  );
+  const rows = await dialog.getByRole('listitem').all();
+  let outside = 0;
+  for (const row of rows) {
+    const term = (await row.getAttribute('data-term'))!;
+    const marked = await row.getByText('Nicht in der Wolke').count();
+    if (inCloud.has(term)) expect(marked, term).toBe(0);
+    else {
+      expect(marked, term).toBe(1);
+      outside++;
+    }
+  }
+  expect(outside).toBe(5);
+});
+
+test('all-terms button without overflow', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, ['Kaffee', 'Tee', 'Wasser']);
+  await expect(page.getByRole('button', { name: /weitere Begriffe/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Alle Begriffe (3)' }).click();
+  await expect(page.getByRole('dialog', { name: 'Alle Begriffe (3)' })).toBeVisible();
+  await expect(termList(page).getByRole('listitem')).toHaveCount(3);
+});
+
+test('sort toggle', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
+  await expect(termList(page).getByRole('button', { name: 'Häufigkeit' })).toHaveAttribute('aria-pressed', 'true');
+  const byCount = await listTerms(page);
+  expect(byCount.slice(0, 3)).toEqual(['Kaffee', 'Tee', 'Wasser']);
+  await termList(page).getByRole('button', { name: 'A–Z' }).click();
+  await expect(termList(page).getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');
+  const az = await listTerms(page);
+  const expected = [...az].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+  expect(az).toEqual(expected);
+  expect(az).not.toEqual(byCount);
+});
+
+test('hide from the list', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await expect(word(page, 'Tee')).toBeVisible();
+  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
+  await termList(page).getByRole('button', { name: 'Tee ausblenden' }).click();
+  await expect(termList(page).locator('[data-term="Tee"]')).toHaveCount(0);
+  await expect(word(page, 'Tee')).toHaveCount(0);
+});
+
+test('Esc closes the list, not the presentation', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
+  await expect(termList(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(termList(page)).toBeHidden();
+  await page.waitForTimeout(300);
+  // Still presenting: same page, cloud and footer shown. (`present.join` from
+  // the brief only exists in the lobby phase, not during an open question.)
+  await expect(page).toHaveURL(/\/sets\/\d+\/present/);
+  await expect(word(page, 'Kaffee')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Präsentation verlassen' })).toBeVisible();
+});

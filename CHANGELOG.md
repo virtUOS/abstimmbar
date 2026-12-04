@@ -22,6 +22,10 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   schon vor der ersten Abstimmung (#352).
 - Freitext: Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann
   ihn noch 10 Sekunden lang abschicken (#366).
+- Wortwolke: Liste aller Begriffe mit Anzahl, sortierbar nach Häufigkeit oder A–Z – auch
+  Begriffe außerhalb der Wolke lassen sich ansehen und ausblenden (#367).
+- Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
+  verschieben (Mausrad, Ziehen, + / − / 0) (#368).
 
 ## [1.1.0] – 2026-11-20
 
