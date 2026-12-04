@@ -12,6 +12,16 @@ once.
 
 ![Home page “My rooms”: three rooms with room code, number of question sets and description](../bilder/start-raeume.png)
 
+## Sharing a room { #sharing-a-room }
+
+Next to the room code you will find the **“Share”** button. It opens the
+**“Share room”** dialog with the **QR code**, including the wordmark and the
+link, and the **link** to the room, which you can put on the clipboard with
+**“Copy”**. Right-click the QR code image (“Copy image”) to paste it straight
+into your slides, or download it as **PNG** or **SVG**, e.g. for a handout.
+The link also works when no vote is running at the moment — so you can
+distribute it before the first vote.
+
 ## Creating a room
 
 - On the home page, click **“+ New room”** and enter a title (e.g. the name

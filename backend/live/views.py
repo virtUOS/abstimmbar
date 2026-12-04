@@ -13,6 +13,7 @@ import random
 
 import nh3
 import qrcode
+import qrcode.image.svg
 from asgiref.sync import sync_to_async
 from basicbar_integrations import ai
 from basicbar_integrations.html_sanitize import clean_html
@@ -50,6 +51,7 @@ from . import (
     mindmap,
     mindmap_log,
     mindmap_rating,
+    qr_card,
 )
 from .ai_freetext import clean_categories, middle_category
 from .hub import hub, sse_frame
@@ -217,14 +219,47 @@ def question_preview(request, question_id):
     return response
 
 
-def room_qr(request, code):
-    """QR code pointing at the participant short URL."""
+def _room_qr_response(request, code, fmt):
     room = _room_by_code(code)
     url = request.build_absolute_uri(f"/p/{room.code}")
-    image = qrcode.make(url, box_size=12, border=1)
+    download = request.GET.get("download") == "1"
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    return HttpResponse(buffer.getvalue(), content_type="image/png")
+    if download or request.GET.get("card") == "1":
+        # #352: the labelled card (wordmark, QR, link) — as a download for
+        # slides, or inline (?card=1) in the share dialog so right-click
+        # "copy image" copies the card. The plain QR (beamer) stays bare.
+        render = qr_card.render_svg if fmt == "svg" else qr_card.render_png
+        buffer.write(render(url, room.code))
+        content_type = "image/svg+xml" if fmt == "svg" else "image/png"
+    elif fmt == "svg":
+        image = qrcode.make(
+            url,
+            image_factory=qrcode.image.svg.SvgPathImage,
+            box_size=12,
+            border=1,
+        )
+        image.save(buffer)
+        content_type = "image/svg+xml"
+    else:
+        image = qrcode.make(url, box_size=12, border=1)
+        image.save(buffer, format="PNG")
+        content_type = "image/png"
+    response = HttpResponse(buffer.getvalue(), content_type=content_type)
+    if download:
+        response["Content-Disposition"] = (
+            f'attachment; filename="abstimmbar-{room.code}.{fmt}"'
+        )
+    return response
+
+
+def room_qr(request, code):
+    """QR code (PNG) pointing at the participant short URL."""
+    return _room_qr_response(request, code, "png")
+
+
+def room_qr_svg(request, code):
+    """QR code (SVG) pointing at the participant short URL (#352)."""
+    return _room_qr_response(request, code, "svg")
 
 
 # --- participant API ---------------------------------------------------------

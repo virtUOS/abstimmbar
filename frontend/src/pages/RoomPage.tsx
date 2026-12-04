@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
-import { Archive, ChartColumnDecreasing, Crown, DoorOpen, Heart, Layers, Play, Search, SearchX, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { Archive, ChartColumnDecreasing, Crown, DoorOpen, Heart, Layers, Play, Search, SearchX, Settings, Share2, Trash2, Upload, Users, X } from "lucide-react";
 import { useEasyMode } from "../App";
 import {
   api,
@@ -32,6 +32,7 @@ import {
   TextInput,
 } from "../components/ui";
 import HomeCrumb from "../components/HomeCrumb";
+import RoomShareDialog from "../components/RoomShareDialog";
 import TranslatableField from "../components/TranslatableField";
 import { localizedText, type LocalizedText, RichText, TranslationControlsSlot } from "@basicbar/ui";
 import { SetSettingsForm, type SetSettings } from "./SetPage";
@@ -453,6 +454,8 @@ export default function RoomPage() {
   const [sets, setSets] = useState<QuestionSet[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [confirmArchive, setConfirmArchive] = useState<number | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
   const [sortKey, setSortKey] = useState<SortKey>("updated");
   // #75: filter the room's sets by type (like the archive filter on the rooms list).
   const [typeFilter, setTypeFilter] = useState<"all" | SetType>("all");
@@ -705,6 +708,16 @@ export default function RoomPage() {
                 {room.code}
               </span>
               <span>{t("— stays the same across all sessions.")}</span>
+              <button
+                ref={shareButtonRef}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900/60"
+              >
+                <Share2 aria-hidden className="h-4 w-4" />
+                {t("Share")}
+              </button>
             </p>
           )}
         </div>
@@ -930,6 +943,16 @@ export default function RoomPage() {
         </div>
       )}
 
+      {/* Committee rooms have no room code to share (members use personal links). */}
+      {shareOpen && !committee && (
+        <RoomShareDialog
+          code={room.code}
+          onClose={() => {
+            setShareOpen(false);
+            shareButtonRef.current?.focus();
+          }}
+        />
+      )}
       {confirmDelete !== null && (() => {
         // #288: name the set — duplicated/imported sets often look alike.
         const target = sets?.find((s) => s.id === confirmDelete);

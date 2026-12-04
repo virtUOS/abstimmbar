@@ -35,6 +35,10 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 
 ### Hinzugefügt
 
+- Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und
+  bietet den QR-Code mit Schriftzug und Link als PNG oder SVG zum Herunterladen – z. B. für Folien,
+  schon vor der ersten Abstimmung (#352).
+
 - LTI Dynamic Registration für Moodle: Im Web-Admin (LTI-Plattformen) lassen
   sich Registrierungs-Links erzeugen (7 Tage gültig, einmal verwendbar,
   widerrufbar); der Moodle-Admin trägt den Link als Tool-URL ein, Moodle und
