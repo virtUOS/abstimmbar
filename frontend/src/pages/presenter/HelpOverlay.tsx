@@ -3,7 +3,8 @@
 
 /** "?" help of the presenter: dims the beamer and puts a label card (name,
  *  half a sentence, key) next to every control that is visible right now —
- *  the footer controls and the right-edge handles, found via `data-help`
+ *  the footer controls, the right-edge handles and in-content toolbars
+ *  (inside `data-help-inline`, e.g. the word cloud's zoom row), found via `data-help`
  *  (see `PRESENTER_HELP`). The view switcher's segments share one card that
  *  lists exactly the segments shown for this question; ‹ › share one card.
  *  A compact key list sits bottom-centre. Click, Esc, ? or H closes it; while
@@ -18,6 +19,8 @@ interface Target {
   id: string;
   rect: DOMRect;
   inFooter: boolean;
+  /** In a content toolbar (`data-help-inline`): card above the control. */
+  inline: boolean;
   disabled: boolean;
 }
 
@@ -26,6 +29,7 @@ interface CardSpec {
   ids: string[];
   anchor: { left: number; top: number; right: number; bottom: number };
   inFooter: boolean;
+  inline?: boolean;
 }
 
 interface Placed {
@@ -57,6 +61,7 @@ function collectTargets(): Target[] {
       id: el.dataset.help ?? "",
       rect: el.getBoundingClientRect(),
       inFooter: el.closest("footer") != null,
+      inline: el.closest("[data-help-inline]") != null,
       disabled: el.getAttribute("aria-disabled") === "true" || (el as HTMLButtonElement).disabled === true,
     }))
     .filter((t) => t.id in PRESENTER_HELP);
@@ -88,7 +93,7 @@ function buildCards(targets: Target[]): CardSpec[] {
       navDone = true;
       cards.push({ ids: nav.map((v) => v.id), anchor: union(nav.map((v) => v.rect)), inFooter: t.inFooter });
     } else {
-      cards.push({ ids: [t.id], anchor: union([t.rect]), inFooter: t.inFooter });
+      cards.push({ ids: [t.id], anchor: union([t.rect]), inFooter: t.inFooter, inline: t.inline });
     }
   }
   return cards;
@@ -139,7 +144,8 @@ function layout(cards: CardSpec[], sizes: { w: number; h: number }[]): Placed[] 
   const vh = window.innerHeight;
   const placed: Placed[] = cards.map(() => ({ x: 0, y: 0 }));
   const footerIdx = cards.map((c, i) => (c.inFooter ? i : -1)).filter((i) => i >= 0);
-  const edgeIdx = cards.map((c, i) => (c.inFooter ? -1 : i)).filter((i) => i >= 0);
+  const edgeIdx = cards.map((c, i) => (c.inFooter || c.inline ? -1 : i)).filter((i) => i >= 0);
+  const inlineIdx = cards.map((c, i) => (c.inline && !c.inFooter ? i : -1)).filter((i) => i >= 0);
   const footerTop = footerIdx.length ? Math.min(...footerIdx.map((i) => cards[i].anchor.top)) : vh;
 
   const byX = [...footerIdx].sort(
@@ -210,6 +216,34 @@ function layout(cards: CardSpec[], sizes: { w: number; h: number }[]): Placed[] 
     });
     bottom -= h + (roomy ? 40 : 14);
   });
+
+  // In-content toolbar cards: one row just above their controls, lifted
+  // over any footer card they would cover (the key list keeps above them).
+  if (inlineIdx.length) {
+    const byCx = [...inlineIdx].sort((a, b) => centre(a) - centre(b));
+    const h = Math.max(...byCx.map((i) => sizes[i].h));
+    const xs = pack(
+      byCx.map((i) => ({ want: centre(i) - sizes[i].w / 2, size: sizes[i].w })),
+      MARGIN,
+      vw - MARGIN,
+      rowGap,
+    );
+    let y = Math.min(...byCx.map((i) => cards[i].anchor.top)) - (roomy ? 20 : 12) - h;
+    const hits = footerIdx.filter((f) =>
+      byCx.some(
+        (i, k) =>
+          placed[f].x < xs[k] + sizes[i].w + GAP &&
+          xs[k] < placed[f].x + sizes[f].w + GAP &&
+          placed[f].y < y + h + GAP &&
+          y < placed[f].y + sizes[f].h + GAP,
+      ),
+    );
+    if (hits.length) y = Math.min(...hits.map((f) => placed[f].y)) - GAP - h;
+    byCx.forEach((i, k) => {
+      placed[i] = { x: xs[k], y: Math.max(MARGIN, y) };
+    });
+    bottom = Math.min(bottom, y - (roomy ? 40 : 14));
+  }
 
   const byY = [...edgeIdx].sort((a, b) => cards[a].anchor.top - cards[b].anchor.top);
   const ys = pack(
@@ -346,12 +380,14 @@ export default function HelpOverlay({
   if (ids.has("qr")) keyRows.push(["Q", t("QR code")]);
   if (ids.has("toggle")) keyRows.push([t("S · Enter · Space"), t("Start / Stop")]);
   if (ids.has("prev") || ids.has("next")) keyRows.push(["← →", t("Previous / next question")]);
-  if (ids.has("handle.zoom")) keyRows.push(["+ − 0", t("Zoom")]);
+  if (ids.has("handle.zoom") || ids.has("wc.zoom")) keyRows.push(["+ − 0", t("Zoom")]);
   if (ids.has("end")) keyRows.push(["Esc", t("Leave presentation")]);
   keyRows.push(["? / H", t("Help")]);
 
   const ready = placed !== null && placed.length === cards.length ? placed : null;
-  const footerCardTops = ready ? cards.map((c, i) => (c.inFooter ? ready[i].y : Infinity)) : [];
+  const footerCardTops = ready
+    ? cards.map((c, i) => (c.inFooter || c.inline ? ready[i].y : Infinity))
+    : [];
   const keyListBottom = Math.min(window.innerHeight - 80, ...footerCardTops) - 24;
 
   const renderCard = (card: CardSpec) => {
@@ -458,7 +494,7 @@ export default function HelpOverlay({
             const w = el.offsetWidth;
             const h = el.offsetHeight;
             const a = card.anchor;
-            if (card.inFooter) {
+            if (card.inFooter || card.inline) {
               const ax = (a.left + a.right) / 2;
               const cx = Math.max(p.x + 12, Math.min(p.x + w - 12, ax));
               return <line key={i} x1={ax} y1={a.top - 3} x2={cx} y2={p.y + h} stroke="white" strokeWidth="1.5" />;
