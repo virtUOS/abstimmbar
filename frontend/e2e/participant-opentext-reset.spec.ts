@@ -169,3 +169,18 @@ test('grace card expires', async ({ page, browser, trackRoom }) => {
     await ctx.close();
   }
 });
+
+test('grace card double click shows success', async ({ page, browser, trackRoom }) => {
+  const { seed, api, runId, ctx, p } = await graceSetup(page, browser, trackRoom);
+  try {
+    await p.locator('#opentext-input').fill('doppelt geklickt');
+    await control(api, runId, 'open', seed.questions[1].id);
+    await expect(p.locator('#grace')).toBeVisible();
+    await p.locator('#grace-send').dblclick();
+    await expect(p.locator('#grace')).toContainText('Ihre Antwort wurde übermittelt.');
+    await p.waitForTimeout(500);
+    await expect(p.locator('#grace')).not.toContainText('Die Frist ist abgelaufen.');
+  } finally {
+    await ctx.close();
+  }
+});

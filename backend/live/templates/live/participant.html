@@ -36,10 +36,10 @@ multi-line note must use {% comment %} or it renders as text.)
 <h1 id="title">{{ room.title }}</h1>
 <p class="soft" id="subtitle">{% trans "Connecting …" %}</p>
 
-<section id="grace" hidden role="status" style="margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
-  <p id="grace-text" style="margin:0 0 10px">{% trans "The question has ended. Send your answer anyway?" %}</p>
+<section id="grace" hidden style="margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
+  <p id="grace-text" role="status" style="margin:0 0 10px">{% trans "The question has ended. Send your answer anyway?" %}</p>
   <div id="grace-actions">
-    <p class="soft" style="margin:0 0 8px"><span id="grace-left"></span></p>
+    <p class="soft" style="margin:0 0 8px" aria-hidden="true"><span id="grace-left"></span></p>
     <button class="primary" type="button" id="grace-send">{% trans "Send" %}</button>
     <button type="button" id="grace-discard">{% trans "Discard" %}</button>
   </div>
@@ -2238,9 +2238,10 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
   // Free-text grace (#366): the question moved on while a typed answer was
   // still unsent → offer to send it for a few seconds (server window: 12 s).
   const GRACE_SECONDS = 10;
-  let graceTrack = null; // {key, mark, question} of the OPEN free-text question shown last
+  let graceTrack = null; // {key, question} of the OPEN free-text question shown last
   let graceDraft = null; // {question, text, until} while the card is up
   let graceTimer = null;
+  let graceGen = 0; // bumps with every new card; guards in-flight sends
   let graceHideTimer = null;
   function graceHide() {
     window.clearInterval(graceTimer);
@@ -2252,11 +2253,16 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     if (!graceDraft) return;
     const left = Math.ceil((graceDraft.until - Date.now()) / 1000);
     if (left <= 0) { graceHide(); return; }
-    document.getElementById("grace-left").textContent = "⏱ " + I18N.countdownLeft.replace("{n}", String(left));
+    const label = "⏱ " + I18N.countdownLeft.replace("{n}", String(left));
+    const box = document.getElementById("grace-left");
+    if (box.textContent !== label) box.textContent = label;
   }
   function graceShow(question, text) {
     graceHide();
     graceDraft = { question, text, until: Date.now() + GRACE_SECONDS * 1000 };
+    graceGen++;
+    document.getElementById("grace-send").disabled = false;
+    document.getElementById("grace-discard").disabled = false;
     document.getElementById("grace-text").textContent = I18N.graceAsk;
     document.getElementById("grace-actions").hidden = false;
     document.getElementById("grace").hidden = false;
@@ -2278,20 +2284,34 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       const text = document.getElementById("opentext-input").value.trim();
       if (text && votedFor() !== graceTrack.key) graceShow(graceTrack.question, text);
     }
+    // Same question re-opened within the grace time: the field still holds
+    // the text, so the card is redundant.
+    if (live && graceDraft && String(graceDraft.question.id) === String(q.id)) graceHide();
     graceTrack = live ? { key, question: q } : null;
   }
   document.getElementById("grace-discard").addEventListener("click", graceHide);
   document.getElementById("grace-send").addEventListener("click", async () => {
     if (!graceDraft) return;
     const { question, text } = graceDraft;
+    const gen = graceGen;
+    graceDraft = null; // single-shot: a second click does nothing
     window.clearInterval(graceTimer);
+    document.getElementById("grace-send").disabled = true;
+    document.getElementById("grace-discard").disabled = true;
+    const abort = new AbortController();
+    const timeout = window.setTimeout(() => abort.abort(), 8000);
     let ok = false;
     try {
-      const response = await post(`/api/live/rooms/${CODE}/vote/`, { token, text, question: question.id });
+      const response = await fetch(`/api/live/rooms/${CODE}/vote/`, {
+        method: "POST", signal: abort.signal,
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+        body: JSON.stringify({ token, text, question: question.id }),
+      });
       ok = response.status === 201;
-    } catch (e) { /* network error → treated as too late */ }
+    } catch (e) { /* network error / timeout → treated as too late */ }
+    window.clearTimeout(timeout);
     if (ok) recordAnswer(question, { text });
-    graceResult(ok ? I18N.graceSent : I18N.graceExpired);
+    if (gen === graceGen) graceResult(ok ? I18N.graceSent : I18N.graceExpired);
   });
 
   function render() {
