@@ -1,0 +1,175 @@
+/** Presenter word cloud viewport (#368): the cloud fits its box (never above
+ *  scale 1, never under the question heading), zooms with buttons, keys and
+ *  the wheel, keeps a manual zoom when votes arrive, refits on resize, and a
+ *  merge drag still drops onto the word under the cursor while zoomed.
+ *
+ *  Runs as `demo` with whoami stubbed to expert mode (moderation handles);
+ *  seeds its own "E2E Wordcloud …" rooms and deletes them. No AI calls. */
+import type { Page } from '@playwright/test';
+import { test, expect, API_BASE_URL, csrfToken } from './fixtures';
+import {
+  LONG_WORD,
+  apiClient,
+  control,
+  createRoomWithQuestions,
+  joinParticipants,
+  startRun,
+} from './helpers/seed';
+
+test.use({ locale: 'de-DE', viewport: { width: 1280, height: 800 } });
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/\/api\/whoami\/(\?.*)?$/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const json = await response.json();
+    if (json.username) Object.assign(json, { onboarding_tour_seen: true, easy_mode: false });
+    await route.fulfill({ response, json });
+  });
+  await page.goto(`${API_BASE_URL}/oidc/authenticate/`);
+  await page.getByRole('textbox', { name: /Username or email|Benutzername/ }).fill('demo');
+  await page.getByRole('textbox', { name: /Password|Passwort/ }).fill('demo');
+  await page.getByRole('button', { name: /Sign In|Anmelden/ }).click();
+  await page.waitForURL(`${process.env.E2E_BASE_URL ?? 'http://localhost:5174'}/**`);
+});
+
+const TERMS = [
+  'Kaffee', 'Tee', 'Wasser', LONG_WORD, 'Apfel', 'Birne', 'Kirsche', 'Pflaume',
+  'Banane', 'Mango', 'Ananas', 'Melone', 'Zitrone', 'Orange', 'Traube', 'Feige',
+  'Dattel', 'Kiwi', 'Papaya', 'Quitte', 'Brot', 'Butter', 'Käse', 'Honig',
+  'Marmelade', 'Müsli', 'Joghurt', 'Quark', 'Sahne', 'Milch', 'Kakao', 'Saft',
+  'Limonade', 'Brezel', 'Croissant', 'Waffel', 'Kuchen', 'Torte', 'Keks', 'Pudding',
+  'Nudeln', 'Reis', 'Kartoffel', 'Tomate', 'Gurke',
+];
+
+async function vote(page: Page, code: string, questionId: number, texts: string[]) {
+  const tokens = await joinParticipants(page.request, code, texts.length);
+  const token = await csrfToken(page.request);
+  for (let i = 0; i < texts.length; i++) {
+    const r = await page.request.post(`${API_BASE_URL}/api/live/rooms/${code}/vote/`, {
+      data: { token: tokens[i], question: questionId, text: texts[i] },
+      headers: token ? { 'X-CSRFToken': token } : undefined,
+    });
+    expect(r.ok(), `vote ${texts[i]}: ${await r.text()}`).toBeTruthy();
+  }
+}
+
+async function seedCloud(page: Page, trackRoom: (id: number) => void, texts: string[]) {
+  const seed = await createRoomWithQuestions(
+    page.request, ['word_cloud'], 'Zoom', trackRoom, 'E2E Wordcloud',
+  );
+  const api = apiClient(page.request);
+  const runId = await startRun(api, seed.setId);
+  const q = seed.questions[0];
+  await control(api, runId, 'open', q.id);
+  await vote(page, seed.code, q.id, texts);
+  await page.goto(`/sets/${seed.setId}/present`);
+  await expect(world(page).locator('span').first()).toBeVisible();
+  return { ...seed, q };
+}
+
+/** All 45 terms; the first three several times so the sizes differ. */
+const MANY = [...TERMS, 'Kaffee', 'Kaffee', 'Kaffee', 'Kaffee', 'Tee', 'Tee', 'Tee', 'Wasser', 'Wasser'];
+
+const world = (page: Page) => page.getByTestId('wc-world');
+const viewport = (page: Page) => page.getByTestId('wc-viewport');
+const scaleOf = async (page: Page) => Number(await world(page).getAttribute('data-scale'));
+const word = (page: Page, text: string) => world(page).getByText(text, { exact: true });
+
+test('cloud fits below the heading', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await expect(word(page, LONG_WORD)).toBeVisible();
+  await page.waitForTimeout(500); // fit transition
+  const box = (await viewport(page).boundingBox())!;
+  const heading = (await page.locator('p', { hasText: 'Nennen Sie einen Begriff' }).first().boundingBox())!;
+  const spans = await world(page).locator(':scope > span').all();
+  expect(spans.length).toBeGreaterThan(30);
+  for (const s of spans) {
+    const b = (await s.boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(box.x - 1);
+    expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 1);
+    expect(b.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 1);
+    expect(b.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+  }
+  expect(await scaleOf(page)).toBeLessThanOrEqual(1);
+});
+
+test('zoom buttons and keys', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  const fit = await scaleOf(page);
+  await page.getByRole('button', { name: 'Vergrößern (+)' }).click();
+  await expect.poll(() => scaleOf(page)).toBeGreaterThan(fit);
+  const zoomed = await scaleOf(page);
+  await page.keyboard.press('-');
+  await expect.poll(() => scaleOf(page)).toBeLessThan(zoomed);
+  await page.keyboard.press('0');
+  await expect.poll(() => scaleOf(page)).toBe(fit);
+  // The help overlay labels the zoom group and lists its keys.
+  await page.keyboard.press('?');
+  const card = page.locator('[data-testid="help-card"][data-help-for~="wc.zoom"]');
+  await expect(card).toBeVisible();
+  await expect(page.getByTestId('help-keys')).toContainText('+ − 0');
+  // The card sits clear of the key list (not hidden behind it).
+  await page.waitForTimeout(500);
+  const c = (await card.boundingBox())!;
+  const k = (await page.getByTestId('help-keys').boundingBox())!;
+  const apart = c.x + c.width <= k.x || k.x + k.width <= c.x || c.y + c.height <= k.y || k.y + k.height <= c.y;
+  expect(apart, `card ${JSON.stringify(c)} vs keys ${JSON.stringify(k)}`).toBeTruthy();
+});
+
+test('wheel zooms around the cursor', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  const fit = await scaleOf(page);
+  const box = (await viewport(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -300);
+  await expect.poll(() => scaleOf(page)).toBeGreaterThan(fit);
+});
+
+test('new votes keep a manual zoom', async ({ page, trackRoom }) => {
+  const seed = await seedCloud(page, trackRoom, MANY);
+  const zoomIn = page.getByRole('button', { name: 'Vergrößern (+)' });
+  await zoomIn.click();
+  await zoomIn.click();
+  await page.waitForTimeout(400);
+  const scale = await world(page).getAttribute('data-scale');
+  const transform = await world(page).evaluate((el) => (el as HTMLElement).style.transform);
+  await vote(page, seed.code, seed.q.id, ['Neuterm', 'Neuterm', 'Neuterm']);
+  await expect(word(page, 'Neuterm')).toBeAttached();
+  await page.waitForTimeout(400);
+  expect(await world(page).getAttribute('data-scale')).toBe(scale);
+  expect(await world(page).evaluate((el) => (el as HTMLElement).style.transform)).toBe(transform);
+});
+
+test('refits on resize', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await expect(word(page, LONG_WORD)).toBeVisible();
+  const fit = await scaleOf(page);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await expect.poll(() => scaleOf(page)).toBeLessThan(fit);
+});
+
+test('single term stays at scale 1', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, ['Kaffee']);
+  await expect(world(page)).toHaveAttribute('data-scale', '1.000');
+});
+
+test('merge drop hits the right word when zoomed', async ({ page, trackRoom }) => {
+  await seedCloud(page, trackRoom, MANY);
+  await page.getByRole('button', { name: 'Vergrößern (+)' }).click();
+  await page.waitForTimeout(500); // zoom transition
+  const a = (await word(page, 'Tee').boundingBox())!;
+  const b = (await word(page, 'Kaffee').boundingBox())!;
+  const merged = page.waitForRequest(
+    (r) => r.method() === 'POST' && /\/wordcloud\/\d+\/moderation/.test(r.url()),
+  );
+  await page.mouse.move(a.x + a.width * 0.3, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.4, b.y + b.height / 2, { steps: 12 });
+  await page.mouse.up();
+  const body = (await merged).postDataJSON();
+  expect(body.op).toBe('merge');
+  expect(body.label).toBe('Kaffee');
+  expect(body.keys.length).toBeGreaterThanOrEqual(2);
+});
