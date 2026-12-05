@@ -1,6 +1,6 @@
 # Changelog
 
-Alle nennenswerten Änderungen an Abstimmbar stehen in dieser Datei. Das Format
+Alle nennenswerten Änderungen an abstimmBAR stehen in dieser Datei. Das Format
 folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die
 Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Zahlen in Klammern verweisen auf Pull Requests im
@@ -26,6 +26,10 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   Begriffe außerhalb der Wolke lassen sich ansehen und ausblenden (#367).
 - Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
   verschieben (Mausrad, Ziehen, + / − / 0) (#368).
+
+### Geändert
+
+- Der Produktname heißt überall einheitlich „abstimmBAR“ – im Browser-Tab, auf der Teilnahmeseite und auf der Website (#351).
 
 ## [1.1.0] – 2026-11-20
 

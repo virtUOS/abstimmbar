@@ -1,11 +1,11 @@
 ---
 title: LMS integration (LTI 1.3)
-description: Integrate Abstimmbar into Moodle or Stud.IP via LTI 1.3.
+description: Integrate abstimmBAR into Moodle or Stud.IP via LTI 1.3.
 ---
 
 # LMS integration (LTI 1.3)
 
-Abstimmbar is an LTI 1.3 tool (there is no 1.1 fallback). Architecture and
+abstimmBAR is an LTI 1.3 tool (there is no 1.1 fallback). Architecture and
 data-model decisions:
 [ADR-0005](https://github.com/virtUOS/abstimmbar/blob/main/docs/decisions/0005-lti-integration.md).
 Platforms are now registered through the **web admin** (see below). ADR-0005
@@ -21,7 +21,7 @@ longer the recommended way.
 | Public keyset (JWKS) | `https://<host>/lti/jwks/` |
 | Tool icon (SVG) | `https://<host>/lti/icon.svg` |
 
-## Registering a platform in Abstimmbar (web admin) { #registering-a-platform-in-abstimmbar-web-admin }
+## Registering a platform in abstimmBAR (web admin) { #registering-a-platform-in-abstimmbar-web-admin }
 
 **Manage website → LTI platforms → "Add platform"** (visible to admin
 accounts only).
@@ -36,13 +36,13 @@ In the "Add platform" form, enter the details provided by the LMS:
 - **Name**: any label you like (e.g. "Moodle Uni Osnabrück").
 - **Issuer** and **Client ID**: assigned by the LMS when the tool is
   registered. The issuer (`iss`) is the identifier the LMS uses for itself;
-  Abstimmbar maps a launch to a platform by **issuer + client ID**. In Moodle
+  abstimmBAR maps a launch to a platform by **issuer + client ID**. In Moodle
   this field is called **"Platform ID"** (in the tool's configuration
   details, see below). Copy the value **exactly** (pitfall: a trailing `/`
   causes a mismatch, even if the URL otherwise looks identical).
 - **Auth login URL**: the LMS's authentication URL (Moodle:
   `…/mod/lti/auth.php`). This is a standard endpoint **of Moodle itself**,
-  not a value configured by Abstimmbar.
+  not a value configured by abstimmBAR.
 - **Auth token URL**: from the LMS documentation (Moodle:
   `…/mod/lti/token.php`). Also Moodle's own endpoint.
 - **Keyset URL**: from the LMS documentation (Moodle:
@@ -75,7 +75,7 @@ LMS instance; the Tool endpoints panel is the same for all of them.
     - Initiate login URL: the copied **Initiate login URL** (`/lti/login/`)
     - Redirection URI(s): the same Launch URL
     - **Icon URL** (or "Secure icon URL"): the copied **Icon URL**
-      (`/lti/icon.svg`), an SVG served by Abstimmbar (`image/svg+xml`).
+      (`/lti/icon.svg`), an SVG served by abstimmBAR (`image/svg+xml`).
       Alternatively, you can enter your own image URL here, e.g. if you
       want a different icon.
     - **"Supports Deep Linking (Content-Item Message)"**: enable
@@ -83,7 +83,7 @@ LMS instance; the Tool endpoints panel is the same for all of them.
       [Cookies & iframes](#cookies-iframes))
     - **Privacy** (important for the displayed name, #57): set "**Share
       launcher's name with tool**" and "**Share launcher's email with
-      tool**" to **"Always"**. Without this, Abstimmbar receives no name or
+      tool**" to **"Always"**. Without this, abstimmBAR receives no name or
       email claims: the person then only appears as the technical handle
       `lti-<platform>-<sub>`, and email linking as described in
       [issue #1](#account-linking) cannot take effect.
@@ -98,9 +98,9 @@ LMS instance; the Tool endpoints panel is the same for all of them.
 ## Instructions for teachers { #instructions-for-teachers }
 
 1. In the Moodle course, choose "Add an activity or resource" →
-   **"External tool"** → select the Abstimmbar connection set up by your
+   **"External tool"** → select the abstimmBAR connection set up by your
    administrators.
-2. **"Select content"** (deep linking) opens the Abstimmbar selection page:
+2. **"Select content"** (deep linking) opens the abstimmBAR selection page:
    **choose an existing question set** or **create a new one**.
 3. The first launch from this course automatically creates a **room**
    (title = course title); the teacher who launches it becomes the room's
@@ -154,7 +154,7 @@ default. There are two ways to operate:
     - `SESSION_COOKIE_SAMESITE=None` (environment variable; forces secure
       cookies, i.e. HTTPS). Otherwise the session cookie does not survive
       the third-party context.
-    - The LMS origin must be allowed to frame the tool. Abstimmbar sets
+    - The LMS origin must be allowed to frame the tool. abstimmBAR sets
       `Content-Security-Policy: frame-ancestors` **automatically** for the
       **registered, active platforms**, but only on pages served by Django
       (participant page `/p/...` and `/lti/...`). The SPA (management

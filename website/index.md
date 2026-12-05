@@ -1,6 +1,6 @@
 ---
 title: Live-Abstimmungen für die Hochschullehre
-description: Abstimmbar ist ein anonymes Live-Abstimmungssystem für Hochschulen — Quiz, Umfrage, Wortwolke, Mindmap und Vier-Felder-Matrix am Beamer, Teilnahme per Smartphone ohne Konto. Open Source von virtUOS, Universität Osnabrück.
+description: abstimmBAR ist ein anonymes Live-Abstimmungssystem für Hochschulen — Quiz, Umfrage, Wortwolke, Mindmap und Vier-Felder-Matrix am Beamer, Teilnahme per Smartphone ohne Konto. Open Source von virtUOS, Universität Osnabrück.
 hide:
   - navigation
   - toc
@@ -15,7 +15,7 @@ hide:
 <h1 class="ab-hero__title">Der ganze Hörsaal stimmt mit — <span>anonym und ohne App.</span></h1>
 
 <p class="ab-hero__lead">
-Abstimmbar bringt Live-Abstimmungen in Ihre Lehrveranstaltung: Sie stellen
+abstimmBAR bringt Live-Abstimmungen in Ihre Lehrveranstaltung: Sie stellen
 Fragen am Beamer, Ihre Teilnehmenden antworten per QR-Code mit dem eigenen
 Smartphone — ohne Konto, ohne Installation. Von der schnellen Einzelauswahl
 bis zur gemeinsam gebauten Mindmap.
@@ -29,7 +29,7 @@ bis zur gemeinsam gebauten Mindmap.
 </div>
 
 <figure class="ab-shot ab-shot--hero" markdown>
-![Abstimmbar am Beamer: eine live wachsende Mindmap „Lerngruppe digital“ mit fünf farbigen Ästen](bilder/beamer-mindmap.png)
+![abstimmBAR am Beamer: eine live wachsende Mindmap „Lerngruppe digital“ mit fünf farbigen Ästen](bilder/beamer-mindmap.png)
 </figure>
 
 </div>
@@ -42,7 +42,7 @@ bis zur gemeinsam gebauten Mindmap.
   <li><strong>Deutsch &amp; Englisch</strong><span>Oberfläche und Inhalte</span></li>
 </ul>
 
-## Was Abstimmbar kann { .ab-section-title }
+## Was abstimmBAR kann { .ab-section-title }
 
 <p class="ab-section-lead">Ein Werkzeug für die schnelle Frage zwischendurch, für Quiz-Phasen in Stillarbeit und für Ideen, die die ganze Gruppe gemeinsam sammelt und bewertet.</p>
 
@@ -221,7 +221,7 @@ gleich.
 
 ## Installation { .ab-cta__title }
 
-Abstimmbar läuft als Docker-Compose-Stack aus PostgreSQL, Django und Caddy
+abstimmBAR läuft als Docker-Compose-Stack aus PostgreSQL, Django und Caddy
 auf einem eigenen Linux-Server — mit automatischem HTTPS, Anmeldung über
 OIDC und optionaler LMS-Anbindung. Die Schritt-für-Schritt-Anleitung setzt
 keine Linux-Vorerfahrung voraus.

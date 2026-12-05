@@ -11,7 +11,7 @@ explanations.
 
 ## Starting it
 
-- When you **sign in for the first time**, Abstimmbar offers the tour in a
+- When you **sign in for the first time**, abstimmBAR offers the tour in a
   welcome dialog. You can start it there or skip it for now.
 - Later, you can start it at any time via the **?** icon at the top right of
   the header → **“Start tour”**.
@@ -22,7 +22,7 @@ explanations.
 
 ## The example room
 
-For the tour, Abstimmbar creates an **example room** when you first sign in
+For the tour, abstimmBAR creates an **example room** when you first sign in
 (“Example room – try things out”) — with a question set containing one
 question of each type, and with **sample results** from two earlier runs.
 The tour guides you through this room; it doesn't create anything itself and

@@ -1,11 +1,11 @@
 ---
 title: Datenschutz
-description: Abstimmbar ist auf Anonymität ausgelegt — ohne Konto, ohne IP-Adressen der Abstimmenden.
+description: abstimmBAR ist auf Anonymität ausgelegt — ohne Konto, ohne IP-Adressen der Abstimmenden.
 ---
 
 # Datenschutz
 
-Abstimmbar ist auf **Anonymität ausgelegt**: Teilnehmende benötigen kein
+abstimmBAR ist auf **Anonymität ausgelegt**: Teilnehmende benötigen kein
 Konto, und IP-Adressen der Abstimmenden werden nicht gespeichert. Sie können das
 Werkzeug daher bedenkenlos zur Aktivierung und für ehrliches Feedback
 einsetzen — auch bei sensiblen Fragestellungen.

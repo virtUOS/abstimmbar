@@ -5,7 +5,7 @@ description: Oberfläche und Inhalte auf Deutsch und Englisch — Sprache wähle
 
 # Zweisprachigkeit (Deutsch/Englisch)
 
-Abstimmbar ist zweisprachig, und zwar auf zwei Ebenen: Die **Oberfläche**
+abstimmBAR ist zweisprachig, und zwar auf zwei Ebenen: Die **Oberfläche**
 gibt es auf Deutsch und Englisch, und Ihre **Inhalte** — Titel,
 Beschreibungen, Fragen und Antworten — können Sie in beiden Sprachen
 hinterlegen. So können Sie eine Veranstaltung mit internationalen
@@ -41,7 +41,7 @@ jedes Pflichtfeld ausgefüllt sein, die andere Sprache ist optional.
   können. Ohne eingerichteten
   Dienst fehlen diese Knöpfe; zweisprachig arbeiten können Sie trotzdem.
 - **Veraltete Übersetzungen:** Ändern Sie einen Text in einer Sprache, nachdem
-  die andere schon ausgefüllt war, markiert Abstimmbar die andere Sprache als
+  die andere schon ausgefüllt war, markiert abstimmBAR die andere Sprache als
   möglicherweise veraltet — mit einem Punkt am Reiter und dem Hinweis „Die
   andere Sprache wurde seit dieser Übersetzung geändert.“ In der Fragenliste
   steht dann „Übersetzung ist möglicherweise veraltet“. Passen Sie den Text an

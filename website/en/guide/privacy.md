@@ -1,11 +1,11 @@
 ---
 title: Privacy
-description: Abstimmbar is designed for anonymity — no account, no IP addresses of voters.
+description: abstimmBAR is designed for anonymity — no account, no IP addresses of voters.
 ---
 
 # Privacy
 
-Abstimmbar is **designed for anonymity**: participants don't need an account,
+abstimmBAR is **designed for anonymity**: participants don't need an account,
 and voters' IP addresses are not stored. So you can use the tool with
 confidence to engage your audience and to get honest feedback — even on
 sensitive topics.
