@@ -22,10 +22,11 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   schon vor der ersten Abstimmung (#352).
 - Freitext: Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann
   ihn noch 10 Sekunden lang abschicken (#366).
-- Wortwolke: Liste aller Begriffe mit Anzahl, sortierbar nach Häufigkeit oder A–Z – auch
-  Begriffe außerhalb der Wolke lassen sich ansehen und ausblenden (#367).
+- Wortwolke: Liste aller Begriffe mit Anzahl, sortierbar nach Häufigkeit oder A–Z – in der
+  Leiste am rechten Rand neben „Moderieren“; auch Begriffe außerhalb der Wolke lassen sich
+  ansehen und ausblenden (#367).
 - Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
-  verschieben (Mausrad, Ziehen, + / − / 0) (#368).
+  verschieben (Mausrad, Ziehen, + / − / 0, Zoom-Lasche am rechten Rand) (#368).
 - Frage duplizieren: Eine Kopie erscheint direkt unter dem Original im selben Set und
   öffnet sich zum Bearbeiten (#359).
 - Formeln (LaTeX) in Fragetext und Antwortoptionen: `\( … \)` im Text oder `$$ … $$` abgesetzt; die Darstellung wird nur geladen, wenn eine Frage Formeln enthält (#350).
