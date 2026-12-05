@@ -26,7 +26,9 @@ import {
   type WordCloudAIWord as AiWord,
   type WordCloudModeration,
 } from "../api";
-import { localizedText, RichText, stripHtml } from "@basicbar/ui";
+import { localizedText, stripHtml } from "@basicbar/ui";
+import MathRichText from "../math/MathRichText";
+import MathText from "../math/MathText";
 import LikertResult from "../components/LikertResult";
 import { useTourSignal } from "../tour/signals";
 import ResultBar, { type BarState } from "../results/ResultBar";
@@ -1721,7 +1723,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
         }
       >
         <div key={item.id} className="ab-fade-in mx-auto flex min-h-full max-w-4xl flex-col justify-center">
-          <RichText
+          <MathRichText
             className="text-xl font-semibold leading-snug sm:text-2xl md:text-3xl [&_img]:my-4 [&_img]:max-h-64 [&_ul]:list-disc [&_ul]:pl-8"
             html={localizedText(item.text)}
           />
@@ -2134,13 +2136,13 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
           {wideShown ? (
             // Centred on the full width, kept clear of top-left QR boxes.
             <div className="mx-auto w-full" style={mmClear(56)}>
-              <RichText
+              <MathRichText
                 className="line-clamp-2 text-center text-lg font-semibold leading-snug md:text-xl [&_img]:hidden"
                 html={localizedText(question.text)}
               />
             </div>
           ) : (
-            <RichText
+            <MathRichText
               className="text-xl font-semibold leading-snug sm:text-2xl md:text-3xl [&_img]:my-4 [&_img]:max-h-64 [&_ul]:list-disc [&_ul]:pl-8"
               html={localizedText(question.text)}
             />
@@ -2309,7 +2311,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                       className="max-h-28 rounded-xl"
                     />
                   )}
-                  {localizedText(option.text)}
+                  <MathText text={localizedText(option.text)} />
                 </li>
               ))}
             </ol>
@@ -2330,7 +2332,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                       className="flex flex-1 items-center justify-center border-l border-slate-200 py-6 text-2xl first:border-l-0 sm:text-3xl dark:border-slate-700"
                     >
                       {perStep ? (
-                        localizedText(o.text)
+                        <MathText text={localizedText(o.text)} />
                       ) : (
                         <span className="inline-block h-5 w-5 rounded-full border-2 border-slate-400" />
                       )}
@@ -2339,13 +2341,13 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                 </div>
                 {!perStep && (
                   <div className="mt-2 flex justify-between text-lg text-slate-500 dark:text-slate-400 sm:text-xl">
-                    <span>{localizedText(scale[0].text)}</span>
-                    <span>{localizedText(scale[scale.length - 1].text)}</span>
+                    <MathText text={localizedText(scale[0].text)} />
+                    <MathText text={localizedText(scale[scale.length - 1].text)} />
                   </div>
                 )}
                 {abstain && (
                   <div className="mt-4 inline-block rounded-xl border border-dashed border-slate-300 px-5 py-2 text-lg text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                    {localizedText(abstain.text)}
+                    <MathText text={localizedText(abstain.text)} />
                   </div>
                 )}
               </div>
@@ -2379,7 +2381,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
           {question.kind === "priorities" && state.priorities && phase === "results" && (
             <div className="mt-8 space-y-4">
               {state.priorities.map((opt, i) => (
-                <PriorityBar key={opt.id} index={i} label={localizedText(opt.text)} avg={opt.avg} min={opt.min} max={opt.max} animate />
+                <PriorityBar key={opt.id} index={i} label={<MathText text={localizedText(opt.text)} />} avg={opt.avg} min={opt.min} max={opt.max} animate />
               ))}
             </div>
           )}
@@ -2410,7 +2412,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                   <ResultBar
                     key={option.id}
                     index={i}
-                    label={localizedText(option.text)}
+                    label={<MathText text={localizedText(option.text)} />}
                     image={option.image}
                     count={count}
                     pct={percent}
@@ -3043,7 +3045,7 @@ function WalkthroughResultBody({
     return (
       <div className="mt-8 space-y-4">
         {item.priorities.map((opt, i) => (
-          <PriorityBar key={opt.id} index={i} label={localizedText(opt.text)} avg={opt.avg} min={opt.min} max={opt.max} animate />
+          <PriorityBar key={opt.id} index={i} label={<MathText text={localizedText(opt.text)} />} avg={opt.avg} min={opt.min} max={opt.max} animate />
         ))}
       </div>
     );
@@ -3130,7 +3132,7 @@ function WalkthroughResultBody({
           <ResultBar
             key={option.id}
             index={i}
-            label={localizedText(option.text)}
+            label={<MathText text={localizedText(option.text)} />}
             image={option.image}
             count={count}
             pct={percent}
@@ -3260,7 +3262,7 @@ function SectionInterstitial({ title, description }: SectionSlide) {
       >
         <h1 className="mx-auto max-w-4xl text-6xl font-extrabold leading-tight">{title}</h1>
         {hasDescription && (
-          <RichText
+          <MathRichText
             className="section-description mx-auto mt-8 max-w-4xl text-2xl leading-relaxed text-slate-700 md:text-3xl [&_a]:text-brand-700 [&_a]:underline [&_img]:mx-auto [&_img]:my-4 [&_img]:max-h-80 [&_ol]:list-decimal [&_ol]:pl-8 [&_ol]:text-left [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:text-left [&_p]:my-2"
             html={description}
           />

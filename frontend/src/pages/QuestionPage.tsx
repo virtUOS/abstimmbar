@@ -29,11 +29,11 @@ import {
   setLocalizedLang,
   useTheme,
   type LocalizedText,
-  RichText,
   isEmptyHtml,
   stripHtml,
   TranslationControlsSlot,
 } from "@basicbar/ui";
+import MathRichText from "../math/MathRichText";
 import AiAssistPanel from "../components/AiAssistPanel";
 import MindmapSeedEditor, {
   fromEditableSeed,
@@ -1013,7 +1013,7 @@ export default function QuestionPage() {
             </span>
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900/60">
               {localizedText(text) ? (
-                <RichText html={localizedText(text)} />
+                <MathRichText html={localizedText(text)} />
               ) : (
                 <span className="italic text-slate-400">{t("No question text")}</span>
               )}
@@ -1190,6 +1190,9 @@ export default function QuestionPage() {
             }}
           />
         </div>
+        <p className="mt-1 text-xs text-slate-400">
+          {t("Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).")}
+        </p>
         {textMissing && (
           <p className="mt-1 text-sm text-danger">
             {t("Question text is required.")}
@@ -1244,6 +1247,9 @@ export default function QuestionPage() {
                   </span>
                 )}
               </div>
+              <p className="mb-1 text-xs text-slate-400">
+                {t("Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).")}
+              </p>
               {isOrdering && (
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   {t("The option order is the correct solution — participants see it shuffled.")}
