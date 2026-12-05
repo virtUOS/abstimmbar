@@ -26,6 +26,8 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   Begriffe außerhalb der Wolke lassen sich ansehen und ausblenden (#367).
 - Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
   verschieben (Mausrad, Ziehen, + / − / 0) (#368).
+- Frage duplizieren: Eine Kopie erscheint direkt unter dem Original im selben Set und
+  öffnet sich zum Bearbeiten (#359).
 
 ## [1.1.0] – 2026-11-20
 
