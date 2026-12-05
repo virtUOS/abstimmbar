@@ -1,6 +1,6 @@
 {# SPDX-License-Identifier: Apache-2.0 — Copyright 2026 Universität Osnabrück (virtUOS) #}
 {% extends "live/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{{ room.title }} — abstimmBAR{% endblock %}
 {% block content %}
 {% comment %}
@@ -653,6 +653,70 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     mmAlreadyRated: "{% trans 'This term has already been rated and cannot be removed.' %}",
     noQuestions: "{% trans 'There are no questions to answer here.' %}",
   };
+  // --- formulas (#350) ------------------------------------------------------
+  // Authored text (question text, option labels) may hold LaTeX: \( ... \)
+  // inline, $$ ... $$ or \[ ... \] display; a lone $ is never math. Mirrors
+  // frontend/src/math/detect.ts (MATH_RE, delimiter order, KaTeX options) -
+  // keep both in sync. The vendored KaTeX (static vendor/katex/, see
+  // frontend/scripts/vendor-katex.mjs) is only fetched once a text actually
+  // contains a formula; if loading fails, the source text simply stays.
+  // NEVER call this on participant contributions (free text, word cloud,
+  // mindmap, matrix cards).
+  const MATH_RE = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/;
+  const MATH_OPTIONS = {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "\\[", right: "\\]", display: true },
+      { left: "\\(", right: "\\)", display: false },
+    ],
+    throwOnError: false, trust: false, strict: "ignore",
+  };
+  const KATEX_BASE = "{% static 'vendor/katex/' %}";
+  let mathLoading = null;
+  function loadMathScript(src) {
+    return new Promise(function (resolve, reject) {
+      const tag = document.createElement("script");
+      tag.src = KATEX_BASE + src;
+      tag.onload = resolve;
+      tag.onerror = function () { tag.remove(); reject(new Error("katex script")); };
+      document.head.appendChild(tag);
+    });
+  }
+  function loadMathCss() {
+    return new Promise(function (resolve, reject) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = KATEX_BASE + "katex.min.css";
+      css.onload = resolve;
+      css.onerror = function () { css.remove(); reject(new Error("katex css")); };
+      document.head.appendChild(css);
+    });
+  }
+  // CSS and scripts must all be in place before typesetting; on any failure
+  // the cache is reset (a later render retries) and the source text stays.
+  function loadMath() {
+    if (!mathLoading) {
+      mathLoading = Promise.all([
+        loadMathCss(),
+        loadMathScript("katex.min.js").then(function () {
+          return loadMathScript("contrib/auto-render.min.js");
+        }),
+      ]);
+      mathLoading.catch(function () { mathLoading = null; });
+    }
+    return mathLoading;
+  }
+  function renderMath(el) {
+    if (!el || !MATH_RE.test(el.textContent || "")) return;
+    loadMath().then(() => {
+      try { window.renderMathInElement(el, MATH_OPTIONS); } catch (e) { /* keep source */ }
+    }, () => { /* keep source text */ });
+  }
+  // innerHTML of authored (sanitised) question text, typeset afterwards.
+  function setAuthoredHtml(el, html) {
+    el.innerHTML = html;
+    renderMath(el);
+  }
   // Authored content (question/option text, set title, results labels) now
   // arrives as a {de, en} map — the SSE hub broadcasts one payload to every
   // participant, so it can't resolve to a single language server-side (#33
@@ -936,6 +1000,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     } else {
       button.textContent = locText(option.text);
     }
+    renderMath(button);
   }
 
   async function post(path, body) {
@@ -1078,6 +1143,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const cl = document.createElement("span"); cl.textContent = locText(summary.low_label) ? ("← " + locText(summary.low_label)) : "←";
     const cr = document.createElement("span"); cr.textContent = locText(summary.high_label) ? (locText(summary.high_label) + " →") : "→";
     caps.append(cl, cr); list.appendChild(caps);
+    renderMath(cl); renderMath(cr); // authored labels only
     const line = document.createElement("div");
     line.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px";
     const lowS = document.createElement("span"); lowS.style.color = "var(--danger-strong)";
@@ -1090,6 +1156,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const highS = document.createElement("span"); highS.style.color = "var(--brand-strong)";
     highS.innerHTML = "<strong>" + fmtPct(summary.high_pct) + "</strong> "; highS.append(locText(summary.high_label) || "");
     line.appendChild(highS);
+    renderMath(lowS); renderMath(highS); // authored labels only
     if (summary.abstentions > 0) {
       const aS = document.createElement("span"); aS.style.cssText = "margin-left:auto;color:var(--ink-soft)";
       aS.textContent = summary.abstentions + " " + I18N.abstentionsWord; line.appendChild(aS);
@@ -1128,6 +1195,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       label.className = "rhead";
       const name = document.createElement("span");
       name.textContent = locText(row.text) + (isMine ? " · " + I18N.yourChoice : "");
+      renderMath(name);
       if (isMine || row.is_correct) name.style.fontWeight = "700";
       if (hasCorrect && !row.is_correct && !isMine) name.style.color = "var(--ink-soft)";
       if (row.is_correct) {
@@ -1170,6 +1238,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       label.className = "rhead";
       const name = document.createElement("span");
       name.textContent = locText(opt.text);
+      renderMath(name);
       const nums = document.createElement("span");
       nums.className = "rnums";
       nums.textContent = "Ø " + fmt(opt.avg) + " · " + fmt(opt.min) + "–" + fmt(opt.max);
@@ -1222,6 +1291,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
           const li = document.createElement("li");
           li.style.cssText = "margin:2px 0";
           li.textContent = textById.get(id) || "";
+          renderMath(li);
           if (markCorrect && id === correct[i]) {
             const tick = document.createElement("span");
             tick.textContent = " ✓";
@@ -1240,8 +1310,8 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
 
   function renderResults() {
     captureResults();
-    document.getElementById("results-question").innerHTML =
-      locText(state.question && state.question.text);
+    setAuthoredHtml(document.getElementById("results-question"),
+      locText(state.question && state.question.text));
     const list = document.getElementById("results-list");
     list.replaceChildren();
     const mine = state.question && history.items[String(state.question.id)];
@@ -1272,6 +1342,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       for (const o of item.ordering) {
         const li = document.createElement("li");
         li.textContent = o.text;
+        renderMath(li);
         ol.appendChild(li);
       }
       container.appendChild(ol);
@@ -1288,6 +1359,8 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
         : item.answerOptions
         ? item.answerOptions.map((o) => o.text).join(", ")
         : item.answerText;
+      // Chosen options are authored text; a typed answer is a contribution.
+      if (item.priorities || item.answerOptions) renderMath(strong);
       ans.appendChild(strong);
     } else {
       ans.textContent = I18N.notAnswered;
@@ -1310,7 +1383,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       const q = document.createElement("div");
       q.className = "question-text";
       q.style.cssText = "font-size:16px;margin:0 0 8px";
-      q.innerHTML = item.text || "";
+      setAuthoredHtml(q, item.text || "");
       card.appendChild(q);
       appendOwnAnswer(card, item);
       if (item.results || item.words) {
@@ -1423,6 +1496,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       // A <label> tied to the slider, so screen readers announce the option.
       const name = document.createElement("label");
       name.textContent = row.text;
+      renderMath(name);
       name.style.minWidth = "0";
       name.htmlFor = "pri-" + question.id + "-" + row.id;
       const num = document.createElement("strong");
@@ -1596,6 +1670,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       }
       const text = document.createElement("span");
       text.textContent = locText(o.text);
+      renderMath(text);
       label.appendChild(text);
       const up = document.createElement("button");
       up.type = "button";
@@ -1651,7 +1726,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     // renderPrioritiesSlider re-adds it when this question is a priorities one.
     clearPriBudget(optionsBox.parentNode);
     clearOrderingUi(optionsBox.parentNode);
-    document.getElementById("question-text").innerHTML = locText(q.text);
+    setAuthoredHtml(document.getElementById("question-text"), locText(q.text));
     const wordcloud = document.getElementById("wordcloud");
     const opentext = document.getElementById("opentext");
     const submitMulti = document.getElementById("submit-multi");
@@ -1768,6 +1843,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       const label = locText(option.text) || "";
       if (perStep) {
         seg.textContent = label;
+        renderMath(seg);
         // Bigger glyphs for an emoji scale so the button reads as tappable.
         if (/^\p{Extended_Pictographic}/u.test(label.trim())) seg.classList.add("emoji");
       } else {
@@ -1786,6 +1862,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       const caps = document.createElement("div"); caps.className = "likert-caps";
       const l = document.createElement("span"); l.textContent = locText(scale[0].text);
       const r = document.createElement("span"); r.textContent = locText(scale[scale.length - 1].text);
+      renderMath(l); renderMath(r);
       caps.append(l, r); box.appendChild(caps);
     }
     const abstain = q.options.find((o) => o.is_abstention);
@@ -1793,6 +1870,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "likert-abstain";
       btn.textContent = locText(abstain.text);
+      renderMath(btn);
       btn.addEventListener("click", () => choose(abstain.id, btn));
       choosable.push(btn);
       box.appendChild(btn);
@@ -1950,7 +2028,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const ans = quiz.answered[String(q.id)];
     document.getElementById("quiz-progress").textContent = I18N.questionProgress
       .replace("{i}", String(quizIndex + 1)).replace("{n}", String(quiz.questions.length));
-    document.getElementById("quiz-text").innerHTML = locText(q.text);
+    setAuthoredHtml(document.getElementById("quiz-text"), locText(q.text));
     const optionsBox = document.getElementById("quiz-options");
     const form = document.getElementById("quiz-textform");
     const word = document.getElementById("quiz-word");
@@ -2089,6 +2167,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       own.forEach((id, i) => {
         const li = document.createElement("li");
         li.textContent = byId.get(id) || "";
+        renderMath(li);
         if (id === solution[i]) {
           const tick = document.createElement("span");
           tick.textContent = " ✓";
@@ -3332,7 +3411,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const html = locText(q.text);
     if (mmQuestionHtml !== html) {
       mmQuestionHtml = html;
-      document.getElementById("mm-question").innerHTML = html;
+      setAuthoredHtml(document.getElementById("mm-question"), html);
     }
     mmCountdown();
     const open = mmCanContribute();
@@ -4245,7 +4324,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const html = locText(q.text);
     if (mxQuestionHtml !== html) {
       mxQuestionHtml = html;
-      mxEl("mx-question").innerHTML = html;
+      setAuthoredHtml(mxEl("mx-question"), html);
     }
     mxCountdown();
     const sig = JSON.stringify(s) + "|" + (document.documentElement.lang || "");
@@ -4536,7 +4615,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       .replace("{i}", String(recIndex + 1)).replace("{n}", String(rec.questions.length));
     document.getElementById("rec-prev").disabled = recIndex === 0;
     document.getElementById("rec-next").disabled = recIndex === rec.questions.length - 1;
-    document.getElementById("rec-text").innerHTML = locText(q.text);
+    setAuthoredHtml(document.getElementById("rec-text"), locText(q.text));
     const optionsBox = document.getElementById("rec-options");
     const results = document.getElementById("rec-results");
     document.getElementById("rec-feedback").hidden = true;
@@ -4897,7 +4976,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       prev.style.opacity = prev.disabled ? "0.35" : "";
       nextNav.style.opacity = nextNav.disabled ? "0.35" : "";
     }
-    document.getElementById("check-text").innerHTML = locText(q.text);
+    setAuthoredHtml(document.getElementById("check-text"), locText(q.text));
     const optionsBox = document.getElementById("check-options");
     const form = document.getElementById("check-textform");
     const word = document.getElementById("check-word");
@@ -5108,6 +5187,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     for (const id of q.correct_order) {
       const li = document.createElement("li");
       li.textContent = byId.get(String(id)) || "";
+      renderMath(li);
       ol.appendChild(li);
     }
     container.append(label, ol);
@@ -5137,7 +5217,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
       const qtext = document.createElement("div");
       qtext.className = "question-text";
       qtext.style.cssText = "font-weight:600;margin-bottom:8px";
-      qtext.innerHTML = locText(q.text);
+      setAuthoredHtml(qtext, locText(q.text));
       const optionsBox = document.createElement("div");
       const feedback = document.createElement("p");
       feedback.style.cssText = "margin-top:10px;font-weight:600";

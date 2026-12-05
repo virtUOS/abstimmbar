@@ -1362,5 +1362,6 @@
   "Please copy the link manually.": "Bitte kopieren Sie den Link manuell.",
   "Download PNG": "PNG herunterladen",
   "Download SVG": "SVG herunterladen",
-  "The link works even when no vote is running.": "Der Link funktioniert auch, wenn gerade keine Abstimmung läuft."
+  "The link works even when no vote is running.": "Der Link funktioniert auch, wenn gerade keine Abstimmung läuft.",
+  "Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).": "Formeln: \\( … \\) im Text oder $$ … $$ abgesetzt (LaTeX)."
 }

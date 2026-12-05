@@ -124,6 +124,27 @@ Teilnehmende wählen auf dem Smartphone ein Feld (die „+“-Flächen), geben T
 (und ggf. Beschreibung und Kategorie) ein und sehen unter „Ihre Karten“, wie
 viele sie noch setzen dürfen; eigene Karten lassen sich dort löschen.
 
+## Formeln
+
+Im Fragetext und in den Antwortoptionen können Sie Formeln in der
+LaTeX-Schreibweise setzen. Schreiben Sie sie einfach in den Text:
+
+- im Fließtext zwischen `\(` und `\)`, z. B. `\(\frac{1}{2}\)`
+- abgesetzt auf eigener Zeile zwischen `$$` und `$$`, z. B.
+  `$$\sum_{i=1}^{n} i$$` (alternativ zwischen `\[` und `\]`)
+
+Ein einfaches `$` wird nicht als Formel gelesen – „5 $ und 10 $“ bleibt also
+normaler Text. Die Vorschau im Editor zeigt das Ergebnis; auf Beamer, Handy
+und in den Ergebnissen erscheint die Formel gesetzt. Eine fehlerhafte Formel
+zerstört die Seite nicht: Der Quelltext bleibt sichtbar, unbekannte Befehle
+werden rot markiert. Texte von Teilnehmenden (Freitext, Wortwolke) werden nie
+als Formel gelesen.
+
+!!! tip "Tipp: Malzeichen und Unterstriche"
+    Im Editor für den Fragetext können `*` und `_` zwischen Leerzeichen als
+    Kursivformatierung gelesen werden. Schreiben Sie Multiplikation daher als
+    `\cdot` oder `\times` und prüfen Sie die Vorschau.
+
 ## Lösung und weitere Einstellungen je Frage
 
 Bei Auswahlfragen markieren Sie die richtige(n) Antwort(en). Ob und wann die

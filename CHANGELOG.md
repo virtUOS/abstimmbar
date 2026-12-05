@@ -28,6 +28,7 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   verschieben (Mausrad, Ziehen, + / − / 0) (#368).
 - Frage duplizieren: Eine Kopie erscheint direkt unter dem Original im selben Set und
   öffnet sich zum Bearbeiten (#359).
+- Formeln (LaTeX) in Fragetext und Antwortoptionen: `\( … \)` im Text oder `$$ … $$` abgesetzt; die Darstellung wird nur geladen, wenn eine Frage Formeln enthält (#350).
 
 ### Geändert
 

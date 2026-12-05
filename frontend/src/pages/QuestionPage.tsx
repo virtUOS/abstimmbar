@@ -29,11 +29,11 @@ import {
   setLocalizedLang,
   useTheme,
   type LocalizedText,
-  RichText,
   isEmptyHtml,
   stripHtml,
   TranslationControlsSlot,
 } from "@basicbar/ui";
+import MathRichText from "../math/MathRichText";
 import AiAssistPanel from "../components/AiAssistPanel";
 import MindmapSeedEditor, {
   fromEditableSeed,
@@ -47,6 +47,7 @@ import SortableList from "../components/SortableList";
 import TranslatableField from "../components/TranslatableField";
 import { Button, ClampedNumberInput, EmptyState, Field, InfoHint, MenuItem, MoreMenu, ProOnly, SegmentedControl, TextInput, ToggleSwitch } from "../components/ui";
 import { KIND_LABEL, REVEAL_LABEL } from "./SetPage";
+import MathText from "../math/MathText";
 
 /** Which languages of a translatable field look outdated, computed live in
  * the editor (#91) so the amber marker appears the moment you edit one
@@ -1036,7 +1037,7 @@ export default function QuestionPage() {
             </span>
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900/60">
               {localizedText(text) ? (
-                <RichText html={localizedText(text)} />
+                <MathRichText html={localizedText(text)} />
               ) : (
                 <span className="italic text-slate-400">{t("No question text")}</span>
               )}
@@ -1056,9 +1057,16 @@ export default function QuestionPage() {
                     {option.is_correct && (
                       <Check aria-label={t("Correct")} className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     )}
-                    <span className="text-slate-700 dark:text-slate-200">
-                      {localizedText(option.text) || <span className="italic text-slate-400">—</span>}
-                    </span>
+                    {localizedText(option.text) ? (
+                      <MathText
+                        className="text-slate-700 dark:text-slate-200"
+                        text={localizedText(option.text)}
+                      />
+                    ) : (
+                      <span className="text-slate-700 dark:text-slate-200">
+                        <span className="italic text-slate-400">—</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -1217,6 +1225,9 @@ export default function QuestionPage() {
             }}
           />
         </div>
+        <p className="mt-1 text-xs text-slate-400">
+          {t("Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).")}
+        </p>
         {textMissing && (
           <p className="mt-1 text-sm text-danger">
             {t("Question text is required.")}
@@ -1271,6 +1282,9 @@ export default function QuestionPage() {
                   </span>
                 )}
               </div>
+              <p className="mb-1 text-xs text-slate-400">
+                {t("Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).")}
+              </p>
               {isOrdering && (
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   {t("The option order is the correct solution — participants see it shuffled.")}

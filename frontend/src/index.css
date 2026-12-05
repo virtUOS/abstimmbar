@@ -60,3 +60,9 @@
 @media (prefers-reduced-motion: reduce) {
   .pro-just-enabled [data-pro-only] > * { animation: none; }
 }
+
+/* Long display formulas scroll instead of being clipped (#350). */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
