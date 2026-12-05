@@ -156,7 +156,7 @@ This works for **Single Choice** (including Yes/No), **Multiple Choice** and
 1. Create the question as usual — it becomes the **before-question**.
 2. In the question list, open this question's row menu **⋮** and choose
    **“Add after-question”**.
-3. Abstimmbar creates a copy at the **end of the set**. Drag it to the place
+3. abstimmBAR creates a copy at the **end of the set**. Drag it to the place
    where you want to ask the question again — e.g. after the section with
    your input.
 
@@ -273,7 +273,7 @@ recognised as well.
   your rooms; that way you can reuse it next semester, for example.
 - **Export (JSON)** (expert mode) — saves the set as a file. In a room, you
   bring such a file back in via the ⋮ menu → **Import question set (JSON)**,
-  for example on another Abstimmbar instance.
+  for example on another abstimmBAR instance.
 - **Copy set (share link)** (expert mode) — creates a link that colleagues
   can use to take a copy of the set **into their own room**; your original
   remains unchanged. Optionally, you specify a **license for sharing**

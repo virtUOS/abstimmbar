@@ -1,11 +1,11 @@
 ---
 title: Guide for teachers
-description: Using Abstimmbar in your teaching — from signing in to evaluating the results.
+description: Using abstimmBAR in your teaching — from signing in to evaluating the results.
 ---
 
 # Guide for teachers
 
-Abstimmbar is an anonymous live voting system for your teaching. You ask
+abstimmBAR is an anonymous live voting system for your teaching. You ask
 questions, your participants answer on their own smartphone or laptop —
 without signing in — and the results appear on the projector right away.
 

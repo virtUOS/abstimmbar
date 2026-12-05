@@ -41,7 +41,7 @@ export default function WelcomeDialog({
           id="welcome-dialog-title"
           className="text-lg font-bold text-slate-900 dark:text-slate-100"
         >
-          {t("Welcome to Abstimmbar 🎉")}
+          {t("Welcome to abstimmBAR 🎉")}
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           {t("Run live quizzes and polls in your class — this 2-minute tour shows you how.")}

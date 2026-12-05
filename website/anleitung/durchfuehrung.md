@@ -16,7 +16,7 @@ finden Sie unter [Ergebnisse](ergebnisse.md).
    sich für den Beamer, und Ihr Raum ist für Teilnehmende freigeschaltet;
    zuerst erscheinen QR-Code und Raumcode (siehe
    [Teilnehmende einladen](teilnehmende.md)).
-2. Liegen schon Ergebnisse vor, fragt Abstimmbar, wie damit umgegangen werden
+2. Liegen schon Ergebnisse vor, fragt abstimmBAR, wie damit umgegangen werden
    soll: **Weiterzählen** (in dieselbe Durchführung), **Archivieren & neu
    starten** (die bisherige bleibt als frühere Durchführung erhalten) oder
    **Löschen**. Im einfachen Modus wird automatisch archiviert, wenn Sie an

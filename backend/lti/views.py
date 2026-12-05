@@ -125,7 +125,7 @@ def lti_launch(request):
     if link is None:
         return render(request, "lti/error.html",
                       {"message": "Dieser Kurs ist noch nicht verknüpft — die "
-                                  "Lehrperson muss Abstimmbar zuerst öffnen."},
+                                  "Lehrperson muss abstimmBAR zuerst öffnen."},
                       status=404)
     if set_id:
         check_set = link.room.question_sets.filter(

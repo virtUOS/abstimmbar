@@ -1,6 +1,6 @@
-# Abstimmbar — open-source audience response system for universities
+# abstimmBAR — open-source audience response system for universities
 
-**Abstimmbar** is an open-source audience response system (ARS): lecturers
+**abstimmBAR** is an open-source audience response system (ARS): lecturers
 run live quizzes and polls in class, students answer anonymously on their
 own devices via QR code or short URL — no login, no app. It integrates into
 learning management systems via **LTI 1.3 / LTI Advantage** and supports
@@ -135,7 +135,7 @@ The whole interface is theme-aware (light / dark) and bilingual DE/EN.
 
 ## ✨ AI features (optional, off by default)
 
-Abstimmbar ships a set of opt-in AI helpers that assist authoring and
+abstimmBAR ships a set of opt-in AI helpers that assist authoring and
 analysis without ever taking a human out of the loop. **They are disabled
 out of the box** and only activate when a deployment points them at an
 LLM endpoint — which can be a **self-hosted, OpenAI-compatible model**

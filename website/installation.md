@@ -1,12 +1,12 @@
 ---
 title: Installation
-description: Abstimmbar an der eigenen Einrichtung betreiben — Docker Compose, Caddy, OIDC und LTI 1.3.
+description: abstimmBAR an der eigenen Einrichtung betreiben — Docker Compose, Caddy, OIDC und LTI 1.3.
 docs_include: true
 ---
 
 # Installation
 
-Abstimmbar ist freie Software (Apache-2.0) und läuft als
+abstimmBAR ist freie Software (Apache-2.0) und läuft als
 **Docker-Compose-Stack** auf einem eigenen Linux-Server: PostgreSQL, Django
 (uvicorn) und Caddy als Reverse Proxy mit automatischem HTTPS. Die Anmeldung
 der Lehrenden läuft über den Identity Provider Ihrer Einrichtung (OIDC, z. B.
