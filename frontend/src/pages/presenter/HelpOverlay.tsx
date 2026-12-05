@@ -380,7 +380,7 @@ export default function HelpOverlay({
   if (ids.has("qr")) keyRows.push(["Q", t("QR code")]);
   if (ids.has("toggle")) keyRows.push([t("S · Enter · Space"), t("Start / Stop")]);
   if (ids.has("prev") || ids.has("next")) keyRows.push(["← →", t("Previous / next question")]);
-  if (ids.has("handle.zoom") || ids.has("wc.zoom")) keyRows.push(["+ − 0", t("Zoom")]);
+  if (ids.has("handle.zoom") || ids.has("handle.wc-zoom") || ids.has("wc.zoom")) keyRows.push(["+ − 0", t("Zoom")]);
   if (ids.has("end")) keyRows.push(["Esc", t("Leave presentation")]);
   keyRows.push(["? / H", t("Help")]);
 

@@ -1,7 +1,8 @@
 /** Presenter word cloud viewport (#368): the cloud fits its box (never above
- *  scale 1, never under the question heading), zooms with buttons, keys and
- *  the wheel, keeps a manual zoom when votes arrive, refits on resize, and a
- *  merge drag still drops onto the word under the cursor while zoomed.
+ *  scale 1, never under the question heading), zooms with the right-edge zoom
+ *  handle, keys and the wheel, keeps a manual zoom when votes arrive, refits
+ *  on resize, and a merge drag still drops onto the word under the cursor
+ *  while zoomed. "All terms" (#367) is a view of the right-edge drawer.
  *
  *  Runs as `demo` with whoami stubbed to expert mode (moderation handles);
  *  seeds its own "E2E Wordcloud …" rooms and deletes them. No AI calls. */
@@ -18,12 +19,15 @@ import {
 
 test.use({ locale: 'de-DE', viewport: { width: 1280, height: 800 } });
 
+/** Expert mode (moderation) unless a test switches to easy mode first. */
+let easyMode = false;
 test.beforeEach(async ({ page }) => {
+  easyMode = false;
   await page.route(/\/api\/whoami\/(\?.*)?$/, async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
     const json = await response.json();
-    if (json.username) Object.assign(json, { onboarding_tour_seen: true, easy_mode: false });
+    if (json.username) Object.assign(json, { onboarding_tour_seen: true, easy_mode: easyMode });
     await route.fulfill({ response, json });
   });
   await page.goto(`${API_BASE_URL}/oidc/authenticate/`);
@@ -75,6 +79,10 @@ const world = (page: Page) => page.getByTestId('wc-world');
 const viewport = (page: Page) => page.getByTestId('wc-viewport');
 const scaleOf = async (page: Page) => Number(await world(page).getAttribute('data-scale'));
 const word = (page: Page, text: string) => world(page).getByText(text, { exact: true });
+/** Opens the right-edge zoom handle (− + fit). */
+async function openZoom(page: Page) {
+  await page.getByRole('button', { name: 'Zoomen', exact: true }).click();
+}
 /** Waits until the world's rendered transform holds still (fit/zoom transition done). */
 async function settle(page: Page) {
   let prev = '';
@@ -113,6 +121,7 @@ test('cloud fits below the heading', async ({ page, trackRoom }) => {
 test('zoom buttons and keys', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
   const fit = await scaleOf(page);
+  await openZoom(page);
   await page.getByRole('button', { name: 'Vergrößern (+)' }).click();
   await expect.poll(() => scaleOf(page)).toBeGreaterThan(fit);
   const zoomed = await scaleOf(page);
@@ -122,7 +131,7 @@ test('zoom buttons and keys', async ({ page, trackRoom }) => {
   await expect.poll(() => scaleOf(page)).toBe(fit);
   // The help overlay labels the zoom group and lists its keys.
   await page.keyboard.press('?');
-  const card = page.locator('[data-testid="help-card"][data-help-for~="wc.zoom"]');
+  const card = page.locator('[data-testid="help-card"][data-help-for~="handle.wc-zoom"]');
   await expect(card).toBeVisible();
   await expect(page.getByTestId('help-keys')).toContainText('+ − 0');
   // The card sits clear of the key list (not hidden behind it).
@@ -144,6 +153,7 @@ test('wheel zooms around the cursor', async ({ page, trackRoom }) => {
 
 test('new votes keep a manual zoom', async ({ page, trackRoom }) => {
   const seed = await seedCloud(page, trackRoom, MANY);
+  await openZoom(page);
   const zoomIn = page.getByRole('button', { name: 'Vergrößern (+)' });
   await zoomIn.click();
   await zoomIn.click();
@@ -219,20 +229,27 @@ test('merge drop hits the right word when zoomed', async ({ page, trackRoom }) =
 
 // --- Term list (#367) -------------------------------------------------------
 
-const termList = (page: Page) => page.getByRole('dialog', { name: /^Alle Begriffe \(\d+\)$/ });
+/** The right-edge drawer: "Moderieren" in expert mode, "Alle Begriffe" alone otherwise. */
+const drawer = (page: Page, name = 'Moderieren') => page.getByRole('dialog', { name, exact: true });
+const termList = (page: Page) => drawer(page).getByRole('list');
 const listTerms = (page: Page) =>
   termList(page).getByRole('listitem').evaluateAll((els) => els.map((e) => e.getAttribute('data-term') ?? ''));
+/** Pencil → "Alle Begriffe (n)" view of the drawer. */
+async function openTerms(page: Page, count: number) {
+  await page.getByRole('button', { name: 'Moderieren', exact: true }).click();
+  await drawer(page).getByRole('button', { name: `Alle Begriffe (${count})` }).click();
+  await expect(termList(page)).toBeVisible();
+}
 
-test('overflow button opens the full list', async ({ page, trackRoom }) => {
+test('overflow link opens the drawer on the full list', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
   await page.getByRole('button', { name: '+5 weitere Begriffe' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Alle Begriffe (45)' });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('listitem')).toHaveCount(45);
+  await expect(drawer(page).getByRole('button', { name: 'Alle Begriffe (45)' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(termList(page).getByRole('listitem')).toHaveCount(45);
   const inCloud = new Set(
     await world(page).locator(':scope > span').evaluateAll((els) => els.map((e) => e.textContent ?? '')),
   );
-  const rows = await dialog.getByRole('listitem').all();
+  const rows = await termList(page).getByRole('listitem').all();
   let outside = 0;
   for (const row of rows) {
     const term = (await row.getAttribute('data-term'))!;
@@ -246,22 +263,38 @@ test('overflow button opens the full list', async ({ page, trackRoom }) => {
   expect(outside).toBe(5);
 });
 
-test('all-terms button without overflow', async ({ page, trackRoom }) => {
+test('nothing below the cloud without overflow; list in the drawer', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, ['Kaffee', 'Tee', 'Wasser']);
   await expect(page.getByRole('button', { name: /weitere Begriffe/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Alle Begriffe (3)' }).click();
-  await expect(page.getByRole('dialog', { name: 'Alle Begriffe (3)' })).toBeVisible();
+  await expect(page.getByTestId('wc-toolbar')).toHaveCount(0);
+  await openTerms(page, 3);
   await expect(termList(page).getByRole('listitem')).toHaveCount(3);
+  // Back to the moderation view.
+  await drawer(page).getByRole('button', { name: 'Moderieren', exact: true }).click();
+  await expect(termList(page)).toHaveCount(0);
+});
+
+test('easy mode: "All terms" next to "Moderate", hiding allowed', async ({ page, trackRoom }) => {
+  easyMode = true;
+  await seedCloud(page, trackRoom, ['Kaffee', 'Tee', 'Wasser']);
+  // Easy mode keeps the pencil (hide/restore, #297); the list is its second view.
+  await openTerms(page, 3);
+  await expect(termList(page).getByRole('listitem')).toHaveCount(3);
+  await expect(termList(page).getByRole('button', { name: 'Tee ausblenden' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // Zoom is a right-edge handle in easy mode, too.
+  await openZoom(page);
+  await expect(page.getByRole('button', { name: 'Vergrößern (+)' })).toBeVisible();
 });
 
 test('sort toggle', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
-  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
-  await expect(termList(page).getByRole('button', { name: 'Häufigkeit' })).toHaveAttribute('aria-pressed', 'true');
+  await openTerms(page, 45);
+  await expect(drawer(page).getByRole('button', { name: 'Häufigkeit' })).toHaveAttribute('aria-pressed', 'true');
   const byCount = await listTerms(page);
   expect(byCount.slice(0, 3)).toEqual(['Kaffee', 'Tee', 'Wasser']);
-  await termList(page).getByRole('button', { name: 'A–Z' }).click();
-  await expect(termList(page).getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');
+  await drawer(page).getByRole('button', { name: 'A–Z' }).click();
+  await expect(drawer(page).getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true');
   const az = await listTerms(page);
   const expected = [...az].sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
   expect(az).toEqual(expected);
@@ -274,18 +307,17 @@ test('sort toggle', async ({ page, trackRoom }) => {
 test('hide from the list', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
   await expect(word(page, 'Tee')).toBeVisible();
-  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
+  await openTerms(page, 45);
   await termList(page).getByRole('button', { name: 'Tee ausblenden' }).click();
   await expect(termList(page).locator('[data-term="Tee"]')).toHaveCount(0);
   await expect(word(page, 'Tee')).toHaveCount(0);
 });
 
-test('Esc closes the list, not the presentation', async ({ page, trackRoom }) => {
+test('Esc closes the drawer, not the presentation', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
-  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
-  await expect(termList(page)).toBeVisible();
+  await openTerms(page, 45);
   await page.keyboard.press('Escape');
-  await expect(termList(page)).toBeHidden();
+  await expect(drawer(page)).toBeHidden();
   await page.waitForTimeout(300);
   // Still presenting: same page, cloud and footer shown. (`present.join` from
   // the brief only exists in the lobby phase, not during an open question.)
@@ -294,12 +326,11 @@ test('Esc closes the list, not the presentation', async ({ page, trackRoom }) =>
   await expect(page.getByRole('button', { name: 'Präsentation verlassen' })).toBeVisible();
 });
 
-test('Enter after closing the list advances once and does not reopen it', async ({ page, trackRoom }) => {
+test('Enter after closing the drawer advances once and does not reopen it', async ({ page, trackRoom }) => {
   await seedCloud(page, trackRoom, MANY);
-  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
-  await expect(termList(page)).toBeVisible();
+  await openTerms(page, 45);
   await page.keyboard.press('Escape');
-  await expect(termList(page)).toBeHidden();
+  await expect(drawer(page)).toBeHidden();
   // Focus is not left on a toolbar button outside the drawers.
   expect(await page.evaluate(() => document.activeElement?.closest('[data-testid="wc-toolbar"]') != null)).toBe(false);
   // Enter is the presenter's clicker "advance" key (here: stop the vote). It
@@ -307,8 +338,8 @@ test('Enter after closing the list advances once and does not reopen it', async 
   await expect(page.getByRole('button', { name: 'Stoppen' })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible();
-  await page.waitForTimeout(300); // negative check: the list must not reopen
-  await expect(termList(page)).toBeHidden();
+  await page.waitForTimeout(300); // negative check: the drawer must not reopen
+  await expect(drawer(page)).toBeHidden();
 });
 
 test('help overlay: one card per visible control, list Esc yields to the help', async ({ page, trackRoom }) => {
@@ -334,15 +365,15 @@ test('help overlay: one card per visible control, list Esc yields to the help', 
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="help-card"]'));
     return { visible, covered: cards.flatMap((c) => (c.dataset.helpFor ?? '').split(' ')) };
   });
-  expect(result.visible).toContain('wc.terms');
-  expect(result.visible.filter((h) => h === 'wc.terms')).toHaveLength(1);
+  expect(result.visible).toContain('handle.moderate');
+  expect(result.visible).toContain('handle.wc-zoom');
+  expect(result.visible).not.toContain('wc.terms');
   expect([...new Set(result.covered)].sort()).toEqual([...new Set(result.visible)].sort());
   expect(result.covered.length).toBe(new Set(result.covered).size);
   // Close the help, open the list, open the help over it: Esc closes the help first.
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-help-overlay]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Alle Begriffe (45)' }).click();
-  await expect(termList(page)).toBeVisible();
+  await openTerms(page, 45);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('?');
   await expect(page.locator('[data-help-overlay]')).toBeVisible();

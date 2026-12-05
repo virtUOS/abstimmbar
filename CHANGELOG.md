@@ -32,27 +32,8 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 >   `SECURE_PROXY_SSL_HEADER`/`USE_X_FORWARDED_HOST`) bestimmen jetzt auch die
 >   Adressen im Tool-Endpunkte-Panel für die manuelle Registrierung
 >   (bisher `FRONTEND_BASE_URL`).
-> - **Eine Datenbankmigration** (`live.0024_run_grace`); sie läuft beim Start
->   des Backends automatisch.
 
 ### Hinzugefügt
-
-- Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und
-  bietet den QR-Code mit Schriftzug und Link als PNG oder SVG zum Herunterladen – z. B. für Folien,
-  schon vor der ersten Abstimmung (#352).
-- Freitext: Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann
-  ihn noch 10 Sekunden lang abschicken (#366).
-- Wortwolke: Liste aller Begriffe mit Anzahl, sortierbar nach Häufigkeit oder A–Z – auch
-  Begriffe außerhalb der Wolke lassen sich ansehen und ausblenden (#367).
-- Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
-  verschieben (Mausrad, Ziehen, + / − / 0) (#368).
-- Frage duplizieren: Eine Kopie erscheint direkt unter dem Original im selben Set und
-  öffnet sich zum Bearbeiten (#359).
-- Formeln (LaTeX) in Fragetext und Antwortoptionen: `\( … \)` im Text oder `$$ … $$` abgesetzt; die Darstellung wird nur geladen, wenn eine Frage Formeln enthält (#350).
-
-### Geändert
-
-- Der Produktname heißt überall einheitlich „abstimmBAR“ – im Browser-Tab, auf der Teilnahmeseite und auf der Website (#351).
 
 - LTI Dynamic Registration für Moodle: Im Web-Admin (LTI-Plattformen) lassen
   sich Registrierungs-Links erzeugen (7 Tage gültig, einmal verwendbar,
@@ -102,6 +83,7 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 - Gremien-Raum: Übersetzungen des Beschlusstexts werden erst nach
   Bestätigung durch die Sitzungsleitung angezeigt; optionales
   KI-Korrekturlesen; Tastaturfokus bleibt in Dialogen.
+
 ### Geändert
 
 - Fragenset: „Aus Dokument“ und „Fragen übernehmen“ sind im neuen Menü
@@ -176,6 +158,40 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   Jetzt erscheint „Sie wurden abgemeldet. Bitte melden Sie sich erneut an.“
   mit einer Schaltfläche zur Anmeldung, die danach zur Präsentation
   zurückführt (#298).
+
+## [1.2.0] – 2026-12-05
+
+Neue Funktionen: Raum teilen mit QR-Code, Nachfrist für Freitext, Wortwolke mit
+Begriffsliste und Zoom, Frage duplizieren, Formeln (LaTeX); einheitlicher Name
+„abstimmBAR“.
+
+> ### Hinweise für den Betrieb
+>
+> - **Eine Datenbankmigration** (`live.0024_run_grace`); sie läuft beim Start
+>   des Backends automatisch.
+> - Keine neuen Umgebungsvariablen. Nach dem Update wie gewohnt die Images
+>   neu ziehen bzw. bauen (siehe „Bestehende Installation aktualisieren“).
+
+### Hinzugefügt
+
+- Raum teilen: Knopf „Teilen“ neben dem Raumcode zeigt Link und QR-Code und
+  bietet den QR-Code mit Schriftzug und Link als PNG oder SVG zum Herunterladen – z. B. für Folien,
+  schon vor der ersten Abstimmung (#352).
+- Freitext: Wer beim Weiterschalten noch nicht abgeschickten Text im Feld hat, kann
+  ihn noch 10 Sekunden lang abschicken (#366).
+- Wortwolke: Liste aller Begriffe mit Anzahl, sortierbar nach Häufigkeit oder A–Z – in der
+  Leiste am rechten Rand neben „Moderieren“; auch Begriffe außerhalb der Wolke lassen sich
+  ansehen und ausblenden (#367).
+- Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
+  verschieben (Mausrad, Ziehen, + / − / 0, Zoom-Lasche am rechten Rand) (#368).
+- Frage duplizieren: Eine Kopie erscheint direkt unter dem Original im selben Set und
+  öffnet sich zum Bearbeiten (#359).
+- Formeln (LaTeX) in Fragetext und Antwortoptionen: `\( … \)` im Text oder `$$ … $$` abgesetzt; die Darstellung wird nur geladen, wenn eine Frage Formeln enthält (#350).
+
+### Geändert
+
+- Der Produktname heißt überall einheitlich „abstimmBAR“ – im Browser-Tab, auf der Teilnahmeseite und auf der Website (#351).
+- Abhängigkeiten auf aktuelle Patch-Versionen aktualisiert (Frontend und Backend; #361, #363).
 
 ## [1.1.0] – 2026-11-20
 
@@ -538,7 +554,8 @@ Etappen entwickelt:
 - Erste veröffentlichte Version mit automatisch gebautem Release-Image.
 - Gemeinsame basicbar-Pakete werden aus den GitHub-Repositories bezogen.
 
-[Unreleased]: https://github.com/virtUOS/abstimmbar/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/virtUOS/abstimmbar/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/virtUOS/abstimmbar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/virtUOS/abstimmbar/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/virtUOS/abstimmbar/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/virtUOS/abstimmbar/compare/v0.1.2...v1.0.0

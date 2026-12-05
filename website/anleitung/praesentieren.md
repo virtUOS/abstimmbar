@@ -117,11 +117,16 @@ selbst zusammen, auch bei unterschiedlicher Groß- und Kleinschreibung.
 
 Die Wolke passt sich in den verfügbaren Platz ein. Mit dem Mausrad (oder
 Pinch auf dem Touchpad) zoomen Sie, durch Ziehen verschieben Sie sie; die
-Knöpfe unter der Wolke und die Tasten **+** / **−** zoomen, **0** passt sie
-wieder ein. Die Wolke zeigt die 40 häufigsten Begriffe; **Alle Begriffe**
-unter der Wolke öffnet eine Liste aller Begriffe mit ihrer Anzahl, sortiert
-nach **Häufigkeit** oder **A–Z**. Begriffe außerhalb der Wolke sind dort
-gekennzeichnet und lassen sich im Experten-Modus ebenfalls ausblenden.
+Zoom-Lasche am rechten Rand (Lupe) klappt Knöpfe zum Verkleinern,
+Vergrößern und Einpassen aus, die Tasten **+** / **−** zoomen, **0** passt
+sie wieder ein.
+
+Die Wolke zeigt die 40 häufigsten Begriffe. **Alle Begriffe** mit ihrer
+Anzahl, sortiert nach **Häufigkeit** oder **A–Z**, finden Sie in der Leiste
+am rechten Rand als zweite Ansicht neben **Moderieren** (Stift). Passen
+nicht alle Begriffe in die Wolke, öffnet der Hinweis **+N weitere Begriffe**
+unter der Wolke die Liste direkt. Begriffe außerhalb der Wolke sind dort
+gekennzeichnet und lassen sich ebenfalls ausblenden.
 
 ### Begriffe zusammenführen und ausblenden (Experten-Modus)
 
@@ -132,8 +137,8 @@ Oft meinen Teilnehmende dasselbe mit verschiedenen Wörtern („Feedback“,
   erscheinen dann als ein Begriff mit der Summe ihrer Nennungen.
 - **Ausblenden:** Fahren Sie mit der Maus über einen Begriff und klicken Sie
   auf **×** — etwa bei unpassenden Beiträgen.
-- **Moderationsliste:** Der **Stift** am rechten Rand öffnet die Liste Ihrer
-  Eingriffe. Unter **Ausgeblendet** holen Sie Begriffe mit **Wieder
+- **Moderationsliste:** Der **Stift** am rechten Rand öffnet die Leiste
+  mit der Ansicht **Moderieren**, der Liste Ihrer Eingriffe. Unter **Ausgeblendet** holen Sie Begriffe mit **Wieder
   einblenden** zurück. Unter **Zusammengeführt** stehen Ihre
   Zusammenführungen: Sie können ihre **Bezeichnung ändern** (so erscheint sie
   auf dem Beamer) oder die Zusammenführung **aufheben**, dann stehen die

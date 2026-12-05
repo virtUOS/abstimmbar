@@ -97,6 +97,12 @@ export const PRESENTER_HELP: Record<string, HelpEntry> = {
   "handle.ai": { name: "AI settings", text: "AI on/off and how it merges or groups." },
   "handle.mm-ai": { name: "AI mind map", text: "Let AI tidy up the mind map." },
   "handle.zoom": { name: "Zoom", text: "Zoom, fit, compact or detailed.", keys: "+ − 0" },
+  "handle.terms": { name: "All terms", text: "Lists every term with its count, by frequency or A–Z." },
+  "handle.wc-zoom": {
+    name: "Zoom",
+    text: "Zoom the word cloud (wheel or pinch, drag to pan) or fit it.",
+    keys: "+ − 0",
+  },
   "wc.terms": { name: "All terms", text: "Lists every term with its count, by frequency or A–Z." },
   "wc.zoom": {
     name: "Zoom",
