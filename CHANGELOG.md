@@ -8,6 +8,12 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-05
+
+Neue Funktionen: Raum teilen mit QR-Code, Nachfrist für Freitext, Wortwolke mit
+Begriffsliste und Zoom, Frage duplizieren, Formeln (LaTeX); einheitlicher Name
+„abstimmBAR“.
+
 > ### Hinweise für den Betrieb
 >
 > - **Eine Datenbankmigration** (`live.0024_run_grace`); sie läuft beim Start
@@ -34,6 +40,7 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
 ### Geändert
 
 - Der Produktname heißt überall einheitlich „abstimmBAR“ – im Browser-Tab, auf der Teilnahmeseite und auf der Website (#351).
+- Abhängigkeiten auf aktuelle Patch-Versionen aktualisiert (Frontend und Backend; #361, #363).
 
 ## [1.1.0] – 2026-11-20
 
@@ -396,7 +403,8 @@ Etappen entwickelt:
 - Erste veröffentlichte Version mit automatisch gebautem Release-Image.
 - Gemeinsame basicbar-Pakete werden aus den GitHub-Repositories bezogen.
 
-[Unreleased]: https://github.com/virtUOS/abstimmbar/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/virtUOS/abstimmbar/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/virtUOS/abstimmbar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/virtUOS/abstimmbar/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/virtUOS/abstimmbar/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/virtUOS/abstimmbar/compare/v0.1.2...v1.0.0
