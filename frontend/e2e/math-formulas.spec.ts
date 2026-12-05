@@ -36,6 +36,7 @@ type Seed = {
   choice: { id: number; options: number[] };
   free: { id: number };
   plain: { id: number };
+  ordering: { id: number };
 };
 
 async function seed(page: Page, trackRoom: (id: number) => void): Promise<Seed> {
@@ -58,6 +59,16 @@ async function seed(page: Page, trackRoom: (id: number) => void): Promise<Seed> 
     kind: 'open_text',
     text: T('<p>Freitext</p>'),
   });
+  const ordering = await api.post('/api/questions/', {
+    question_set: set.id,
+    kind: 'ordering',
+    text: T('<p>Ordnen Sie</p>'),
+    options: [
+      { text: T('Erstens') },
+      { text: T('\\(\\frac{1}{2}\\) Zweitens') },
+      { text: T('Drittens') },
+    ],
+  });
   const plain = await api.post('/api/questions/', {
     question_set: set.id,
     kind: 'single_choice',
@@ -74,6 +85,7 @@ async function seed(page: Page, trackRoom: (id: number) => void): Promise<Seed> 
     choice: { id: choice.id, options: choice.options.map((o: { id: number }) => o.id) },
     free: { id: free.id },
     plain: { id: plain.id },
+    ordering: { id: ordering.id },
   };
 }
 
@@ -138,6 +150,17 @@ test('formulas are typeset on the beamer and results; participant text stays lit
   await page.goto(`/sets/${s.setId}/results`);
   await expect(page.locator('.katex').first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('5 $').first()).toBeVisible();
+});
+
+test('ordering results typeset formula items on the beamer', async ({ page, trackRoom }) => {
+  const s = await seed(page, trackRoom);
+  const api = apiClient(page.request);
+  const runId = await startRun(api, s.setId);
+  await control(api, runId, 'open', s.ordering.id);
+  await page.goto(`/sets/${s.setId}/present`);
+  await control(api, runId, 'results', s.ordering.id);
+  await expect(page.getByText('Zweitens')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('main .katex').first()).toBeVisible({ timeout: 15_000 });
 });
 
 test('a question without formulas never requests KaTeX', async ({ page, trackRoom }) => {

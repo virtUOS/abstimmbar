@@ -674,22 +674,35 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
   const KATEX_BASE = "{% static 'vendor/katex/' %}";
   let mathLoading = null;
   function loadMathScript(src) {
-    return new Promise((resolve, reject) => {
+    return new Promise(function (resolve, reject) {
       const tag = document.createElement("script");
       tag.src = KATEX_BASE + src;
       tag.onload = resolve;
-      tag.onerror = reject;
+      tag.onerror = function () { tag.remove(); reject(new Error("katex script")); };
       document.head.appendChild(tag);
     });
   }
-  function loadMath() {
-    if (!mathLoading) {
+  function loadMathCss() {
+    return new Promise(function (resolve, reject) {
       const css = document.createElement("link");
       css.rel = "stylesheet";
       css.href = KATEX_BASE + "katex.min.css";
+      css.onload = resolve;
+      css.onerror = function () { css.remove(); reject(new Error("katex css")); };
       document.head.appendChild(css);
-      mathLoading = loadMathScript("katex.min.js")
-        .then(() => loadMathScript("contrib/auto-render.min.js"));
+    });
+  }
+  // CSS and scripts must all be in place before typesetting; on any failure
+  // the cache is reset (a later render retries) and the source text stays.
+  function loadMath() {
+    if (!mathLoading) {
+      mathLoading = Promise.all([
+        loadMathCss(),
+        loadMathScript("katex.min.js").then(function () {
+          return loadMathScript("contrib/auto-render.min.js");
+        }),
+      ]);
+      mathLoading.catch(function () { mathLoading = null; });
     }
     return mathLoading;
   }
@@ -1130,6 +1143,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const cl = document.createElement("span"); cl.textContent = locText(summary.low_label) ? ("← " + locText(summary.low_label)) : "←";
     const cr = document.createElement("span"); cr.textContent = locText(summary.high_label) ? (locText(summary.high_label) + " →") : "→";
     caps.append(cl, cr); list.appendChild(caps);
+    renderMath(cl); renderMath(cr); // authored labels only
     const line = document.createElement("div");
     line.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px";
     const lowS = document.createElement("span"); lowS.style.color = "var(--danger-strong)";
@@ -1142,6 +1156,7 @@ anyone else's cards (the board lives on the beamer). Script: the mx* block.
     const highS = document.createElement("span"); highS.style.color = "var(--brand-strong)";
     highS.innerHTML = "<strong>" + fmtPct(summary.high_pct) + "</strong> "; highS.append(locText(summary.high_label) || "");
     line.appendChild(highS);
+    renderMath(lowS); renderMath(highS); // authored labels only
     if (summary.abstentions > 0) {
       const aS = document.createElement("span"); aS.style.cssText = "margin-left:auto;color:var(--ink-soft)";
       aS.textContent = summary.abstentions + " " + I18N.abstentionsWord; line.appendChild(aS);

@@ -119,6 +119,38 @@ test('a question without formulas never requests KaTeX', async ({ page, browser,
   }
 });
 
+test('an unclosed formula stays literal text without a page error', async ({
+  page,
+  browser,
+  trackRoom,
+}) => {
+  const s = await seed(page, trackRoom);
+  const q = await s.api.post('/api/questions/', {
+    question_set: s.setId,
+    kind: 'single_choice',
+    text: T('<p>Kaputt \\(\\frac{1}{\\) hier</p>'),
+    options: [
+      { text: T('Ja'), is_correct: true },
+      { text: T('Nein'), is_correct: false },
+    ],
+  });
+  const runId = await startRun(s.api, s.setId);
+  const ctx = await browser.newContext({ locale: 'de-DE' });
+  const p = await ctx.newPage();
+  const errors: string[] = [];
+  p.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await control(s.api, runId, 'open', q.id);
+    await p.goto(`${API_BASE_URL}/p/${s.code}/`);
+    await expect(p.locator('#question-text')).toContainText('\\(\\frac{1}{\\)');
+    await p.waitForTimeout(1000);
+    await expect(p.locator('.katex')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('the editor preview typesets formulas', async ({ page, trackRoom }) => {
   const s = await seed(page, trackRoom);
   await page.goto(`${API_BASE_URL}/question-preview/${s.q1.id}/`);

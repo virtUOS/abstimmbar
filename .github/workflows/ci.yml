@@ -74,6 +74,18 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: cd frontend && npm ci --no-fund --no-audit
+      - name: Vendored KaTeX matches package-lock
+        run: |
+          cd frontend && node -e '
+            const fs = require("fs");
+            const vendored = fs.readFileSync("../backend/common/static/vendor/katex/VERSION", "utf8").trim();
+            const locked = JSON.parse(fs.readFileSync("package-lock.json", "utf8")).packages["node_modules/katex"].version;
+            if (vendored !== locked) {
+              console.error("Vendored KaTeX " + vendored + " != package-lock " + locked + " - run frontend/scripts/vendor-katex.mjs");
+              process.exit(1);
+            }
+            console.log("KaTeX " + locked + " OK");
+          '
       - run: cd frontend && npm run build
 
   dependency-review:

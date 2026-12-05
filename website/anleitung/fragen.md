@@ -135,10 +135,15 @@ LaTeX-Schreibweise setzen. Schreiben Sie sie einfach in den Text:
 
 Ein einfaches `$` wird nicht als Formel gelesen – „5 $ und 10 $“ bleibt also
 normaler Text. Die Vorschau im Editor zeigt das Ergebnis; auf Beamer, Handy
-und in den Ergebnissen erscheint die Formel gesetzt. Enthält eine Formel einen
-Fehler, bleibt sie als roter Quelltext stehen, und der Rest funktioniert
-weiter. Texte von Teilnehmenden (Freitext, Wortwolke) werden nie als Formel
-gelesen.
+und in den Ergebnissen erscheint die Formel gesetzt. Eine fehlerhafte Formel
+zerstört die Seite nicht: Der Quelltext bleibt sichtbar, unbekannte Befehle
+werden rot markiert. Texte von Teilnehmenden (Freitext, Wortwolke) werden nie
+als Formel gelesen.
+
+!!! tip "Tipp: Malzeichen und Unterstriche"
+    Im Editor für den Fragetext können `*` und `_` zwischen Leerzeichen als
+    Kursivformatierung gelesen werden. Schreiben Sie Multiplikation daher als
+    `\cdot` oder `\times` und prüfen Sie die Vorschau.
 
 ## Lösung und weitere Einstellungen je Frage
 

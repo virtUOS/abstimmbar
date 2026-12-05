@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { localizedText } from "@basicbar/ui";
 import type { OrderingResults } from "../api";
 import { fmtNum, fmtPct } from "../format";
+import MathText from "../math/MathText";
 import { useCountUp, useReducedMotion } from "./motion";
 
 export default function OrderingResult({
@@ -39,7 +40,7 @@ export default function OrderingResult({
               style={{ gridRow: 2 * i + 1 }}
             >
               <span className="tabular-nums text-slate-400">{it.correct_position}.</span>
-              <span>{localizedText(it.text)}</span>
+              <MathText text={localizedText(it.text)} />
             </div>,
           ];
           if (link) {

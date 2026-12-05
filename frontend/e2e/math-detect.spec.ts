@@ -16,6 +16,11 @@ test.describe("math detection", () => {
     expect(hasMath(undefined)).toBe(false);
     expect(hasMath("\\(")).toBe(false);
     expect(hasMath("$$")).toBe(false);
+    expect(hasMath("Preis: 5 \\$ und 10 \\$")).toBe(false);
+  });
+
+  test("a formula next to a stray single dollar is still detected", () => {
+    expect(hasMath("\\(x\\) kostet 5 $")).toBe(true);
   });
 
   test("options and delimiters are fixed", () => {

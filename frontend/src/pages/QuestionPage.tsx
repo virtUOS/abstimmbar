@@ -47,6 +47,7 @@ import SortableList from "../components/SortableList";
 import TranslatableField from "../components/TranslatableField";
 import { Button, ClampedNumberInput, EmptyState, Field, InfoHint, MenuItem, MoreMenu, ProOnly, SegmentedControl, TextInput, ToggleSwitch } from "../components/ui";
 import { KIND_LABEL, REVEAL_LABEL } from "./SetPage";
+import MathText from "../math/MathText";
 
 /** Which languages of a translatable field look outdated, computed live in
  * the editor (#91) so the amber marker appears the moment you edit one
@@ -1033,9 +1034,16 @@ export default function QuestionPage() {
                     {option.is_correct && (
                       <Check aria-label={t("Correct")} className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     )}
-                    <span className="text-slate-700 dark:text-slate-200">
-                      {localizedText(option.text) || <span className="italic text-slate-400">—</span>}
-                    </span>
+                    {localizedText(option.text) ? (
+                      <MathText
+                        className="text-slate-700 dark:text-slate-200"
+                        text={localizedText(option.text)}
+                      />
+                    ) : (
+                      <span className="text-slate-700 dark:text-slate-200">
+                        <span className="italic text-slate-400">—</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
