@@ -1,7 +1,9 @@
 /** Presenter word cloud: every term with its count (#367) — the cloud shows
  *  only the 40 most frequent, this panel lists the whole tail, sortable by
  *  frequency or A–Z; terms outside the cloud are marked, and with moderation
- *  rights each row can be hidden from the beamer. */
+ *  rights each row can be hidden from the beamer. On the presenter it is a
+ *  view of the right-edge drawer (`embedded`: sort + list only); standalone
+ *  (e.g. the results walkthrough) it is its own left-hand dialog. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EyeOff, X } from "lucide-react";
@@ -14,12 +16,15 @@ export default function WordCloudTermList({
   inCloud,
   onHide,
   onClose,
+  embedded = false,
 }: {
   words: Term[];
   /** `wordId` values of the terms currently drawn in the cloud. */
   inCloud: Set<string>;
   onHide?: (keys: string[]) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Inside the presenter's drawer: no dialog frame, focus or Esc handling. */
+  embedded?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const [sort, setSort] = useState<"count" | "az">("count");
@@ -37,16 +42,18 @@ export default function WordCloudTermList({
   // word-cloud drawer: a toolbar button keeping focus would turn the next
   // clicker Enter into "re-open the list" plus "advance the presentation".
   useEffect(() => {
+    if (embedded) return;
     const before = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
     return () => {
       if (before && before.isConnected && before.closest("[data-wc-drawer]")) before.focus({ preventScroll: true });
     };
-  }, []);
+  }, [embedded]);
 
   // Esc closes the list only: capture phase on window runs before the
   // presenter's own listener (Esc = leave the presentation) and stops it.
   useEffect(() => {
+    if (embedded) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       // The help overlay, opened over the list, takes the first Esc.
@@ -54,11 +61,11 @@ export default function WordCloudTermList({
       e.preventDefault();
       e.stopImmediatePropagation();
       e.stopPropagation();
-      onCloseRef.current();
+      onCloseRef.current?.();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  }, [embedded]);
 
   const title = t("All terms ({{count}})", { count: words.length });
   const segment = (value: "count" | "az", label: string) => (
@@ -74,27 +81,8 @@ export default function WordCloudTermList({
     </button>
   );
 
-  return (
-    <div
-      role="dialog"
-      aria-label={title}
-      // Enter/Space on a control here must not also advance the presentation.
-      data-wc-drawer=""
-      className="fixed inset-y-0 left-0 z-40 flex w-80 max-w-[85vw] flex-col border-r border-slate-200 bg-white text-left text-slate-800 shadow-2xl"
-    >
-      <div className="flex items-center justify-between border-b border-slate-100 p-3">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label={t("Close")}
-          title={t("Close")}
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
+  const body = (
+    <>
       <div className="border-b border-slate-100 p-3">
         <div role="group" aria-label={t("Sort terms")} className="inline-flex rounded-lg bg-slate-100 p-0.5">
           {segment("count", t("By frequency"))}
@@ -135,6 +123,32 @@ export default function WordCloudTermList({
           );
         })}
       </ul>
+    </>
+  );
+  if (embedded) return body;
+
+  return (
+    <div
+      role="dialog"
+      aria-label={title}
+      // Enter/Space on a control here must not also advance the presentation.
+      data-wc-drawer=""
+      className="fixed inset-y-0 left-0 z-40 flex w-80 max-w-[85vw] flex-col border-r border-slate-200 bg-white text-left text-slate-800 shadow-2xl"
+    >
+      <div className="flex items-center justify-between border-b border-slate-100 p-3">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label={t("Close")}
+          title={t("Close")}
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      {body}
     </div>
   );
 }
