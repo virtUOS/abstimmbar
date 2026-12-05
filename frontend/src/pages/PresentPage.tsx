@@ -5,11 +5,11 @@
  * beamer. Keyboard-first — S start/stop, A cycles the footer's view
  * switcher, E/R first result view, L solution ("after_close" mode), Q QR,
  * ←/→ navigate, Esc ends. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
-import { ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, Maximize2, Minus, Pencil, Plus, Redo2, Sparkles, ThumbsUp, Timer, Undo2, Unlink, Users, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Info, List, Loader2, Maximize2, Minus, Pencil, Plus, Redo2, Sparkles, ThumbsUp, Timer, Undo2, Unlink, Users, X, ZoomIn } from "lucide-react";
 import {
   API_BASE_URL,
   aiErrorText,
@@ -128,6 +128,20 @@ function useEventSource(code: string | null, onState: (s: LiveState) => void) {
 
 /** Marks the word-cloud drawers and their edge handles (see `onKey`). */
 const WC_DRAWER_ATTR = "data-wc-drawer";
+
+/** The presenter's main word cloud and the right edge (#367/#368): the cloud
+ *  publishes its terms for the drawer's "All terms" view and draws its zoom
+ *  controls as a right-edge handle at `zoomTop`, like the mind map. Without a
+ *  host (results walkthrough) the cloud keeps its own toolbar and list. */
+type WcTerms = { words: CloudWord[]; inCloud: Set<string>; onHide?: (keys: string[]) => void };
+type WcHost = { publish: (terms: WcTerms | null) => void; openTerms: () => void; zoomTop: number };
+const WcHostContext = createContext<WcHost | null>(null);
+/** Changes when what the "All terms" view shows changes (not on every render). */
+function wcTermsSignature(terms: WcTerms | null): string {
+  if (!terms) return "";
+  const rows = terms.words.map((w) => `${wordId(w)}:${w.count}${terms.inCloud.has(wordId(w)) ? "+" : ""}`);
+  return `${terms.onHide ? 1 : 0}\n${rows.join("\n")}`;
+}
 function inWcDrawer(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(`[${WC_DRAWER_ATTR}]`) != null;
 }
@@ -618,6 +632,39 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
     !(isOpenText && isAiView) &&
     (wcHasWords || wcHasMod);
   const showAiButton = expert && wcCloudShown && whoAi.ai;
+  // "All terms" (#367): the main cloud publishes its terms (WcHostContext);
+  // the right-edge drawer shows them as a view next to "Moderate", or alone
+  // without moderation rights. Re-set only when the list's content changes.
+  const [wcTerms, setWcTerms] = useState<WcTerms | null>(null);
+  const wcTermsSig = useRef("");
+  const wcHide = useRef<WcTerms["onHide"]>(undefined);
+  const publishWcTerms = useCallback((terms: WcTerms | null) => {
+    wcHide.current = terms?.onHide;
+    const sig = wcTermsSignature(terms);
+    if (sig === wcTermsSig.current) return;
+    wcTermsSig.current = sig;
+    setWcTerms(terms);
+  }, []);
+  const [wcDrawerView, setWcDrawerView] = useState<"moderate" | "terms">("moderate");
+  // Esc closes an open moderation drawer first (capture phase, before the
+  // presenter's own Esc = leave the presentation); the help overlay, opened
+  // over it, takes the first Esc.
+  useEffect(() => {
+    if (!showModPanel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector("[data-help-overlay]")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setShowModPanel(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [showModPanel]);
+  const openWcTerms = useCallback(() => {
+    setShowAiPanel(false);
+    setWcDrawerView("terms");
+    setShowModPanel(true);
+  }, []);
   // Mindmap: the map grows live while open and stays after Stop and on
   // "Ergebnis"; only an explicit "Frage" (and the preview) shows the question
   // text alone.
@@ -797,15 +844,27 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
   // Below the pencil when it is shown, otherwise in its place.
   // Right-edge handle column: pencil, then sparkles (word clouds) or the
   // zoom handle (mind map), placed clear of the logo / right QR corner.
+  // Word cloud: pencil (or the "All terms" list without moderation), AI
+  // star, zoom — list and zoom as soon as the main cloud shows terms.
+  const showTermsHandle = !!wcTerms && !mmShown && !mxShown;
+  const showWcHandle = showModHandle || showTermsHandle;
+  const wcTermsOnly = !showModHandle;
+  const wcDrawerTab: "moderate" | "terms" = wcTermsOnly ? "terms" : showTermsHandle ? wcDrawerView : "moderate";
   const handleColumnTop = useHandleColumn(
-    (showModHandle || showMmHandle ? 1 : 0) +
+    (showWcHandle || showMmHandle ? 1 : 0) +
       (showAiButton || mmShown ? 1 : 0) +
+      (showTermsHandle ? 1 : 0) +
       (showMmAi ? 1 : 0) +
       // Matrix: pencil, AI star, display.
       (mxShown ? 2 : 0) +
       (showMxAi ? 1 : 0),
   );
-  const aiHandleTop = handleColumnTop + (showModHandle ? HANDLE_STEP : 0);
+  const aiHandleTop = handleColumnTop + (showWcHandle ? HANDLE_STEP : 0);
+  const wcZoomTop = aiHandleTop + (showAiButton ? HANDLE_STEP : 0);
+  const wcHost = useMemo<WcHost>(
+    () => ({ publish: publishWcTerms, openTerms: openWcTerms, zoomTop: wcZoomTop }),
+    [publishWcTerms, openWcTerms, wcZoomTop],
+  );
   // Mind map: pencil, AI star, zoom.
   const mmAiTop = handleColumnTop + (showMmHandle ? HANDLE_STEP : 0);
   const mmZoomTop = mmAiTop + (showMmAi ? HANDLE_STEP : 0);
@@ -1906,6 +1965,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
     phase !== "lobby" ? topLeftBoxes(state.room, !!(state.recording_token && question)) : 0;
 
   return (
+    <WcHostContext.Provider value={wcHost}>
     <Shell
       logo={beamerLogo}
       // The mind map uses the full width (it is pannable and fits itself
@@ -2523,9 +2583,9 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
               />
             ))}
 
-          {showModHandle && (
+          {showWcHandle && (
               <>
-                {!modHintSeen && wcHasWords && (
+                {showModHandle && !modHintSeen && wcHasWords && (
                   <div style={{ bottom: "calc(38% + 3.5rem)" }} className="fixed right-4 z-30 flex max-w-[18rem] items-start gap-2 rounded-xl border border-brand-200 bg-brand-50/95 p-3 text-sm text-slate-700 shadow-sm">
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
                     <p className="flex-1">
@@ -2547,7 +2607,8 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                     </button>
                   </div>
                 )}
-                {/* Unobtrusive pencil handle at the right edge; opens the drawer. */}
+                {/* Unobtrusive pencil handle at the right edge; opens the drawer
+                    (without moderation: a list handle for "All terms"). */}
                 <button
                   type="button"
                   {...{ [WC_DRAWER_ATTR]: "" }}
@@ -2556,47 +2617,59 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                     setShowAiPanel(false);
                     setShowModPanel((s) => !s);
                   }}
-                  aria-label={t("Moderate")}
-                  title={t("Moderate")}
-                  data-help="handle.moderate"
+                  aria-label={wcTermsOnly ? t("All terms") : t("Moderate")}
+                  title={wcTermsOnly ? t("All terms") : t("Moderate")}
+                  data-help={wcTermsOnly ? "handle.terms" : "handle.moderate"}
                   data-beamer-inset=""
                   style={{ top: handleColumnTop }}
                   className={`fixed right-0 z-30 rounded-l-xl border border-r-0 border-slate-200 bg-white/95 p-3 text-slate-500 shadow-md transition-opacity hover:text-slate-800 ${
                     showModPanel ? "pointer-events-none opacity-0" : "opacity-100"
                   }`}
                 >
-                  <Pencil className="h-5 w-5" />
+                  {wcTermsOnly ? <List className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
                 </button>
                 {/* Slide-out moderation drawer. */}
                 <div
                   {...{ [WC_DRAWER_ATTR]: "" }}
+                  data-testid="wc-drawer"
+                  role="dialog"
+                  aria-hidden={!showModPanel}
+                  aria-label={wcTermsOnly ? t("All terms") : t("Moderate")}
                   onClick={blurClickedButton}
                   className={`fixed right-0 top-0 z-40 flex h-full w-80 flex-col border-l border-slate-200 bg-white text-slate-800 transition-transform duration-300 ${
                     showModPanel ? "translate-x-0 shadow-2xl" : "translate-x-full"
                   }`}
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 p-3">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={undoMod}
-                        title={t("Undo")}
-                        aria-label={t("Undo")}
-                        className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-                      >
-                        <Undo2 className="h-5 w-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={redoMod}
-                        title={t("Redo")}
-                        aria-label={t("Redo")}
-                        className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-                      >
-                        <Redo2 className="h-5 w-5" />
-                      </button>
-                    </div>
-                    <span className="text-sm font-semibold text-slate-600">{t("Moderate")}</span>
+                    {wcTermsOnly ? (
+                      <span className="w-16" aria-hidden />
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={undoMod}
+                          title={t("Undo")}
+                          aria-label={t("Undo")}
+                          className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+                        >
+                          <Undo2 className="h-5 w-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={redoMod}
+                          title={t("Redo")}
+                          aria-label={t("Redo")}
+                          className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+                        >
+                          <Redo2 className="h-5 w-5" />
+                        </button>
+                      </div>
+                    )}
+                    <span className="text-sm font-semibold text-slate-600">
+                      {wcTermsOnly && wcTerms
+                        ? t("All terms ({{count}})", { count: wcTerms.words.length })
+                        : t("Moderate")}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setShowModPanel(false)}
@@ -2606,6 +2679,39 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                       <X className="h-5 w-5" />
                     </button>
                   </div>
+                  {!wcTermsOnly && showTermsHandle && (
+                    <div className="border-b border-slate-100 p-3">
+                      <div role="group" aria-label={t("View")} className="flex rounded-lg bg-slate-100 p-0.5">
+                        {(["moderate", "terms"] as const).map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            aria-pressed={wcDrawerTab === v}
+                            onClick={() => setWcDrawerView(v)}
+                            className={`flex-1 rounded-md px-3 py-1 text-sm font-medium ${
+                              wcDrawerTab === v
+                                ? "bg-white text-slate-900 shadow-sm"
+                                : "text-slate-500 hover:text-slate-800"
+                            }`}
+                          >
+                            {v === "moderate"
+                              ? t("Moderate")
+                              : t("All terms ({{count}})", { count: wcTerms?.words.length ?? 0 })}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {wcDrawerTab === "terms" && wcTerms ? (
+                    <div className="flex min-h-0 flex-1 flex-col">
+                      <WordCloudTermList
+                        embedded
+                        words={wcTerms.words}
+                        inCloud={wcTerms.inCloud}
+                        onHide={wcTerms.onHide ? (k) => wcHide.current?.(k) : undefined}
+                      />
+                    </div>
+                  ) : (
                   <div className="flex-1 overflow-y-auto p-3">
                     {mod ? (
                       <ModerationPanel
@@ -2630,6 +2736,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
                       <p className="text-sm text-slate-400">{t("Nothing moderated yet.")}</p>
                     )}
                   </div>
+                  )}
                 </div>
               </>
             )}
@@ -3012,6 +3119,7 @@ export default function PresentPage({ mode = "live" }: { mode?: "live" | "self_p
         </div>
       )}
     </Shell>
+    </WcHostContext.Provider>
   );
 }
 
@@ -3833,6 +3941,24 @@ function WordCloud({
   // Term list panel (#367): every term, incl. the tail outside the cloud.
   const [listOpen, setListOpen] = useState(false);
   const inCloud = useMemo(() => new Set(placed.map(wordId)), [placed]);
+  // On the presenter the list and the zoom live at the right edge (#367/#368).
+  const host = useContext(WcHostContext);
+  const hosted = !!host && keys;
+  const hostRef = useRef(host);
+  hostRef.current = host;
+  const [zoomOpen, setZoomOpen] = useState(false);
+  useEffect(() => {
+    if (!hosted) return;
+    hostRef.current?.publish(
+      words.length
+        ? { words, inCloud, onHide: onModerate ? (k) => onModerate("hide", k) : undefined }
+        : null,
+    );
+  }, [hosted, words, inCloud, onModerate]);
+  useEffect(() => {
+    if (!hosted) return;
+    return () => hostRef.current?.publish(null);
+  }, [hosted]);
 
   // Diff against the previous render (updated in an effect, so the render body
   // still sees the prior counts): brand-new terms fly in, terms that gained
@@ -3868,8 +3994,16 @@ function WordCloud({
   // (and don't re-open the list once it closes).
   const openList = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur();
-    setListOpen(true);
+    if (hosted) hostRef.current?.openTerms();
+    else setListOpen(true);
   };
+  const zoomButtons = (
+    <>
+      {toolButton(t("Zoom out (−)"), () => actions.current.zoomCentre(1 / ZOOM_STEP), <Minus className="h-4 w-4" />)}
+      {toolButton(t("Zoom in (+)"), () => actions.current.zoomCentre(ZOOM_STEP), <Plus className="h-4 w-4" />)}
+      {toolButton(t("Fit to screen (0)"), () => actions.current.fit(), <Maximize2 className="h-4 w-4" />)}
+    </>
+  );
   const termButton = "rounded px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700";
 
   return (
@@ -3968,7 +4102,41 @@ function WordCloud({
           {ghost.text}
         </span>
       )}
-      {words.length > 0 && (
+      {words.length > 0 && hosted && (
+        <>
+          {hidden > 0 && (
+            <div data-testid="wc-toolbar" className="mt-2 flex justify-center text-sm text-slate-400">
+              <button type="button" onClick={openList} className={termButton}>
+                {t("+{{count}} more terms", { count: hidden })}
+              </button>
+            </div>
+          )}
+          {/* Right-edge zoom handle (like the mind map's): collapsed one icon,
+              expanded it opens to the left (− + fit). */}
+          <div
+            data-beamer-inset=""
+            className="fixed right-0 z-30 flex items-center rounded-l-xl border border-r-0 border-slate-200 bg-white/95 text-slate-500 shadow-md"
+            style={{ top: host?.zoomTop }}
+          >
+            {zoomOpen && <div className="flex items-center gap-0.5 pl-1">{zoomButtons}</div>}
+            <button
+              type="button"
+              className="p-3 hover:text-slate-800"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setZoomOpen((o) => !o);
+              }}
+              aria-expanded={zoomOpen}
+              data-help="handle.wc-zoom"
+              aria-label={zoomOpen ? t("Hide zoom controls") : t("Zoom")}
+              title={zoomOpen ? t("Hide zoom controls") : t("Zoom")}
+            >
+              {zoomOpen ? <ChevronRight className="h-5 w-5" /> : <ZoomIn className="h-5 w-5" />}
+            </button>
+          </div>
+        </>
+      )}
+      {words.length > 0 && !hosted && (
         <div
           data-testid="wc-toolbar"
           data-help-inline=""
@@ -3984,13 +4152,11 @@ function WordCloud({
             {t("All terms ({{count}})", { count: words.length })}
           </button>
           <div data-help="wc.zoom" className="flex items-center gap-0.5">
-            {toolButton(t("Zoom out (−)"), () => actions.current.zoomCentre(1 / ZOOM_STEP), <Minus className="h-4 w-4" />)}
-            {toolButton(t("Zoom in (+)"), () => actions.current.zoomCentre(ZOOM_STEP), <Plus className="h-4 w-4" />)}
-            {toolButton(t("Fit to screen (0)"), () => actions.current.fit(), <Maximize2 className="h-4 w-4" />)}
+            {zoomButtons}
           </div>
         </div>
       )}
-      {listOpen && (
+      {listOpen && !hosted && (
         <WordCloudTermList
           words={words}
           inCloud={inCloud}
