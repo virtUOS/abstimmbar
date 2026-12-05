@@ -1,7 +1,7 @@
 /** LaTeX formulas (#350) on the framework-free participant page and in the
  *  editor preview (which renders the same template): text and option labels
  *  are typeset with the vendored KaTeX, re-typeset after every live rebuild
- *  (SSE), a broken formula stays as red source without a page error, and a
+ *  (SSE), an unknown command shows red inside the formula (an unclosed one stays plain source) without a page error, and a
  *  question without formulas never requests KaTeX.
  *
  *  Seeds its own "E2E Math …" rooms through the API and deletes them. */
