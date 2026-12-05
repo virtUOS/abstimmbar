@@ -1684,7 +1684,7 @@ export default function SetPage() {
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {t(
-              "In your LMS, choose this set in the Abstimmbar deep link — learners land here directly.",
+              "In your LMS, choose this set in the abstimmBAR deep link — learners land here directly.",
             )}
           </p>
           <p className="text-sm text-slate-700 dark:text-slate-300">

@@ -3,6 +3,7 @@
 
 import io
 import json
+import re
 import threading
 from typing import ClassVar
 from unittest.mock import patch
@@ -1207,6 +1208,14 @@ class ParticipantI18nTests(LiveTestCase):
         self.assertIn('<html lang="en">', html)
         self.assertIn("My answers", html)
         self.assertNotIn("Meine Antworten", html)
+
+    def test_page_titles_use_brand_spelling(self):
+        for url in ("/p/", f"/p/{self.room.code}/"):
+            for lang in ("en", "de"):
+                html = self.client.get(url, {"lang": lang}).content.decode()
+                title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
+                self.assertIn("abstimmBAR", title)
+                self.assertNotIn("Abstimmbar", title)
 
     def test_no_template_syntax_leaks_into_page(self):
         # Regression: a multi-line {# #} note rendered as visible text because
