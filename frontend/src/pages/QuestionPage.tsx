@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { Check, ChevronLeft, ChevronRight, Eye, FileQuestion, Files, FolderInput, ImageOff, ImagePlus, Link2, Pencil, Shuffle, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Eye, FileQuestion, Files, FolderInput, ImageOff, ImagePlus, Link2, Pencil, Shuffle, TriangleAlert, X } from "lucide-react";
 import {
   API_BASE_URL,
   aiErrorText,
@@ -725,6 +725,20 @@ export default function QuestionPage() {
     }
   }
 
+  // Duplicates the *saved* question. With unsaved edits, navigating to the
+  // copy goes through the same guard as paging (goToQuestion → pendingNav).
+  async function handleDuplicate() {
+    if (!question) return;
+    setError("");
+    try {
+      const copy = await api.duplicateQuestion(question.id);
+      if (editSnapshot() !== baselineRef.current) setPendingNav(copy.id);
+      else navigate(`/sets/${copy.question_set}/questions/${copy.id}`);
+    } catch (err) {
+      setError(t(requestError(err)));
+    }
+  }
+
   async function openMove(mode: "move" | "copy" = "move") {
     setMoveMode(mode);
     // Two-stage picker (review feedback): choose the room first, then one
@@ -1134,6 +1148,10 @@ export default function QuestionPage() {
         />
         {!isNew && (
           <MoreMenu label={t("Question actions")}>
+            <MenuItem onClick={() => void handleDuplicate()}>
+              <Copy aria-hidden className="h-4 w-4" />
+              {t("Duplicate question")}
+            </MenuItem>
             <MenuItem onClick={() => void openMove("copy")}>
               <Files aria-hidden className="h-4 w-4" />
               {t("Copy to another question set …")}

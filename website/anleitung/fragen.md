@@ -270,6 +270,9 @@ Typbezeichnungen werden ebenfalls erkannt.
 - **Fragen aus einem anderen Set übernehmen** (Menü ⋮ des Sets) — wählen Sie
   Fragen aus Ihren anderen Sets und kopieren Sie sie hierher. Fragetypen, die
   die Art des Sets nicht erlaubt, sind gekennzeichnet.
+- **Frage duplizieren** — über das Zeilenmenü einer Frage (oder im Editor über
+  das Menü ⋮): legt eine Kopie direkt unter der Frage an und öffnet sie zum
+  Bearbeiten, z. B. wenn sich nur das Bild ändert.
 - **In ein anderes Set kopieren** oder **verschieben** — über das Zeilenmenü
   einer Frage.
 - **Duplizieren** (Experten-Modus) — kopiert das ganze Set, auch in einen

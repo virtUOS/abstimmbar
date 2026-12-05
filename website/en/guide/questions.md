@@ -264,6 +264,9 @@ recognised as well.
 - **Add questions from another set** (the set's ⋮ menu) — pick questions
   from your other sets and copy them here. Question types the set's type
   doesn't allow are marked.
+- **Duplicate question** — via a question's row menu (or the ⋮ menu in the
+  editor): creates a copy right below the question and opens it for editing,
+  e.g. when only the image changes.
 - **Copy to another set** or **Move to another set** — via a question's row
   menu.
 - **Duplicate** (expert mode) — copies the whole set, also into another of
