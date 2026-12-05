@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import TranslationStatusLine from "../committee/TranslationStatusLine";
-import { Check, ChevronLeft, ChevronRight, Eye, FileQuestion, Files, FolderInput, ImageOff, ImagePlus, Link2, Pencil, Shuffle, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Eye, FileQuestion, Files, FolderInput, ImageOff, ImagePlus, Link2, Pencil, Shuffle, TriangleAlert, X } from "lucide-react";
 import {
   API_BASE_URL,
   aiErrorText,
@@ -31,11 +31,11 @@ import {
   setLocalizedLang,
   useTheme,
   type LocalizedText,
-  RichText,
   isEmptyHtml,
   stripHtml,
   TranslationControlsSlot,
 } from "@basicbar/ui";
+import MathRichText from "../math/MathRichText";
 import AiAssistPanel from "../components/AiAssistPanel";
 import MindmapSeedEditor, {
   fromEditableSeed,
@@ -52,6 +52,7 @@ import SortableList from "../components/SortableList";
 import TranslatableField from "../components/TranslatableField";
 import { Button, ClampedNumberInput, EmptyState, Field, InfoHint, MenuItem, MoreMenu, ProOnly, SegmentedControl, TextInput, ToggleSwitch } from "../components/ui";
 import { KIND_LABEL, REVEAL_LABEL } from "./SetPage";
+import MathText from "../math/MathText";
 
 /** Which languages of a translatable field look outdated, computed live in
  * the editor (#91) so the amber marker appears the moment you edit one
@@ -354,6 +355,8 @@ export default function QuestionPage() {
   // set's questions in order; a baseline snapshot detects unsaved edits.
   const [siblingIds, setSiblingIds] = useState<number[]>([]);
   const [pendingNav, setPendingNav] = useState<number | null>(null);
+  // "Duplicate" chosen while the editor has unsaved edits: asks first (#359).
+  const [pendingDuplicate, setPendingDuplicate] = useState(false);
   const baselineRef = useRef<string>("");
   // The set or the question could not be loaded (deleted, no access, …).
   const [loadFailed, setLoadFailed] = useState(false);
@@ -844,6 +847,25 @@ export default function QuestionPage() {
     }
   }
 
+  // Duplicates the *saved* question and opens the copy. With unsaved edits the
+  // unsaved-changes dialog comes first and nothing is created until the user
+  // chose (Save & continue saves, then copies; Cancel creates nothing).
+  async function duplicateNow() {
+    if (!question) return;
+    setError("");
+    try {
+      const copy = await api.duplicateQuestion(question.id);
+      navigate(`/sets/${copy.question_set}/questions/${copy.id}`);
+    } catch (err) {
+      setError(t(requestError(err)));
+    }
+  }
+
+  function handleDuplicate() {
+    if (editSnapshot() !== baselineRef.current) setPendingDuplicate(true);
+    else void duplicateNow();
+  }
+
   async function openMove(mode: "move" | "copy" = "move") {
     setMoveMode(mode);
     // Two-stage picker (review feedback): choose the room first, then one
@@ -1146,12 +1168,14 @@ export default function QuestionPage() {
   }
 
   async function saveAndGo() {
-    if (pendingNav == null) return;
+    if (pendingNav == null && !pendingDuplicate) return;
     const target = pendingNav;
     const ok = await save({ stay: true });
     if (ok) {
       setPendingNav(null);
-      navigate(`/sets/${setId}/questions/${target}`);
+      setPendingDuplicate(false);
+      if (target != null) navigate(`/sets/${setId}/questions/${target}`);
+      else await duplicateNow();
     }
   }
 
@@ -1202,7 +1226,7 @@ export default function QuestionPage() {
             </span>
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900/60">
               {localizedText(text) ? (
-                <RichText html={localizedText(text)} />
+                <MathRichText html={localizedText(text)} />
               ) : (
                 <span className="italic text-slate-400">{t("No question text")}</span>
               )}
@@ -1222,9 +1246,16 @@ export default function QuestionPage() {
                     {option.is_correct && (
                       <Check aria-label={t("Correct")} className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     )}
-                    <span className="text-slate-700 dark:text-slate-200">
-                      {optionLabel(option, t("Answer {{n}}", { n: index + 1 })) || <span className="italic text-slate-400">—</span>}
-                    </span>
+                    {optionLabel(option, t("Answer {{n}}", { n: index + 1 })) ? (
+                      <MathText
+                        className="text-slate-700 dark:text-slate-200"
+                        text={optionLabel(option, t("Answer {{n}}", { n: index + 1 }))}
+                      />
+                    ) : (
+                      <span className="text-slate-700 dark:text-slate-200">
+                        <span className="italic text-slate-400">—</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -1323,6 +1354,10 @@ export default function QuestionPage() {
         />
         {!isNew && (
           <MoreMenu label={t("Question actions")}>
+            <MenuItem onClick={() => void handleDuplicate()}>
+              <Copy aria-hidden className="h-4 w-4" />
+              {t("Duplicate question")}
+            </MenuItem>
             <MenuItem onClick={() => void openMove("copy")}>
               <Files aria-hidden className="h-4 w-4" />
               {t("Copy to another question set …")}
@@ -1385,6 +1420,9 @@ export default function QuestionPage() {
             }}
           />
         </div>
+        <p className="mt-1 text-xs text-slate-400">
+          {t("Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).")}
+        </p>
         {textMissing && (
           <p className="mt-1 text-sm text-danger">
             {t("Question text is required.")}
@@ -1557,6 +1595,9 @@ export default function QuestionPage() {
                   </span>
                 )}
               </div>
+              <p className="mb-1 text-xs text-slate-400">
+                {t("Formulas: \\( … \\) inline or $$ … $$ as a block (LaTeX).")}
+              </p>
               {isOrdering && (
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   {t("The option order is the correct solution — participants see it shuffled.")}
@@ -2564,12 +2605,15 @@ export default function QuestionPage() {
       </div>
       )}
 
-      {pendingNav !== null && (
+      {(pendingNav !== null || pendingDuplicate) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-6"
           role="dialog"
           aria-modal="true"
-          onClick={() => setPendingNav(null)}
+          onClick={() => {
+            setPendingNav(null);
+            setPendingDuplicate(false);
+          }}
         >
           <div
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
@@ -2587,12 +2631,20 @@ export default function QuestionPage() {
                 onClick={() => {
                   const target = pendingNav;
                   setPendingNav(null);
-                  navigate(`/sets/${setId}/questions/${target}`);
+                  setPendingDuplicate(false);
+                  if (target != null) navigate(`/sets/${setId}/questions/${target}`);
+                  else void duplicateNow();
                 }}
               >
                 {t("Discard & continue")}
               </Button>
-              <Button variant="ghost" onClick={() => setPendingNav(null)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setPendingNav(null);
+                  setPendingDuplicate(false);
+                }}
+              >
                 {t("Cancel")}
               </Button>
             </div>

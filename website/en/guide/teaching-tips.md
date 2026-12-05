@@ -1,6 +1,6 @@
 ---
 title: Teaching tips
-description: Short tips for using Abstimmbar in your teaching.
+description: Short tips for using abstimmBAR in your teaching.
 ---
 
 # Quick tips for teaching

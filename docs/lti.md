@@ -1,6 +1,6 @@
 # LTI 1.3 — Einbindung in Lernmanagementsysteme
 
-Abstimmbar ist ein LTI-1.3-Tool (kein 1.1-Fallback). Architektur- und
+abstimmBAR ist ein LTI-1.3-Tool (kein 1.1-Fallback). Architektur- und
 Modell-Entscheidungen: [ADR-0005](decisions/0005-lti-integration.md).
 Die Plattform-Registrierung erfolgt inzwischen über den **Web-Admin**
 (siehe unten) — ADR-0005 nannte dafür ursprünglich den Django-Admin, der
@@ -15,7 +15,7 @@ weiterhin funktioniert, aber nicht mehr der empfohlene Weg ist.
 | Public Keyset (JWKS) | `https://<host>/lti/jwks/` |
 | Tool-Icon (SVG) | `https://<host>/lti/icon.svg` |
 
-## Plattform in Abstimmbar registrieren (Web-Admin)
+## Plattform in abstimmBAR registrieren (Web-Admin)
 
 **Manage website → „Website verwalten" → LTI-Plattformen → „Plattform
 hinzufügen"** (nur für Admin-Konten sichtbar).
@@ -30,14 +30,14 @@ Im Formular „Plattform hinzufügen" werden die Angaben des LMS eingetragen:
 - **Name**: frei wählbare Bezeichnung (z. B. „Moodle Uni Osnabrück").
 - **Issuer** und **Client-ID**: vergibt das LMS bei der Tool-Registrierung.
   Der Issuer (`iss`) ist die Kennung, unter der sich das LMS selbst
-  ausweist; Abstimmbar ordnet einen Launch anhand von **Issuer +
+  ausweist; abstimmBAR ordnet einen Launch anhand von **Issuer +
   Client-ID** einer Plattform zu. In Moodle heißt das Feld **„Platform
   ID"** (in den Konfigurationsdetails des Tools, siehe unten) — den Wert
   **wörtlich** kopieren (Stolperfalle: ein angehängter `/` führt zu
   einem Mismatch, auch wenn die URL sonst identisch aussieht).
 - **Auth-Login-URL**: die Authentifizierungs-URL des LMS (Moodle:
   `…/mod/lti/auth.php`) — ein Standard-Endpunkt **von Moodle selbst**,
-  kein von Abstimmbar konfigurierter Wert.
+  kein von abstimmBAR konfigurierter Wert.
 - **Auth-Token-URL**: aus der LMS-Dokumentation (Moodle:
   `…/mod/lti/token.php`) — ebenfalls Moodles eigener Endpunkt.
 - **Keyset-URL**: aus der LMS-Dokumentation (Moodle:
@@ -109,7 +109,7 @@ Hinweise:
    - Initiate-Login-URL: die kopierte **Initiate-Login-URL** (`/lti/login/`)
    - Redirection-URIs: dieselbe Launch-URL
    - **Icon-URL** (bzw. „Sicheres Icon-URL"): die kopierte **Icon-URL**
-     (`/lti/icon.svg`) — ein von Abstimmbar ausgeliefertes SVG
+     (`/lti/icon.svg`) — ein von abstimmBAR ausgeliefertes SVG
      (`image/svg+xml`); alternativ kann hier auch eine eigene Bild-URL
      eingetragen werden, falls z. B. ein anderes Icon gewünscht ist.
    - **„Content-Item-Auswahl unterstützen"** (Deep Linking): aktivieren
@@ -118,7 +118,7 @@ Hinweise:
    - **Datenschutz** (wichtig für den angezeigten Namen, #57):
      „**Namen der Nutzer/innen an das Tool weitergeben**" und „**E-Mail-Adressen
      der Nutzer/innen an das Tool weitergeben**" auf **„Immer"** stellen.
-     Ohne diese Freigabe erhält Abstimmbar keine Namens-/E-Mail-Claims: die
+     Ohne diese Freigabe erhält abstimmBAR keine Namens-/E-Mail-Claims: die
      Person erscheint dann nur als technisches Kürzel `lti-<Plattform>-<sub>`,
      und die E-Mail-Verknüpfung nach
      [Issue #1](#konto-verknüpfung-lti--oidc-issue-1) kann nicht greifen.
@@ -135,9 +135,9 @@ Hinweise:
 ## Anleitung für Lehrende
 
 1. Im Moodle-Kurs „Aktivität/Material hinzufügen" → **„Externes Tool"**
-   → die von der Administration angelegte Abstimmbar-Verbindung wählen.
+   → die von der Administration angelegte abstimmBAR-Verbindung wählen.
 2. Über **„Inhalt auswählen"** (Deep Linking) öffnet sich die
-   Abstimmbar-Auswahlseite: ein bestehendes **Fragenset wählen** oder ein
+   abstimmBAR-Auswahlseite: ein bestehendes **Fragenset wählen** oder ein
    **neues anlegen**.
 3. Der erste Launch aus diesem Kurs legt automatisch einen **Raum** an
    (Titel = Kurstitel); die startende Lehrperson wird **Owner** des Raums
@@ -192,7 +192,7 @@ standardmäßig gar nicht eingebettet werden. Zwei Betriebsvarianten:
    - `SESSION_COOKIE_SAMESITE=None` (Env-Variable, erzwingt
      Secure-Cookies, also HTTPS) — sonst überlebt das Session-Cookie den
      Third-Party-Kontext nicht.
-   - Die LMS-Origin muss framen dürfen. Abstimmbar setzt
+   - Die LMS-Origin muss framen dürfen. abstimmBAR setzt
      `Content-Security-Policy: frame-ancestors` **automatisch** für die
      **registrierten, aktiven Plattformen** — aber nur auf den von Django
      ausgelieferten Seiten (Teilnehmer-Seite `/p/...` und `/lti/...`). Die

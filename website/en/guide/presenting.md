@@ -109,7 +109,7 @@ the help again.
 ![Word cloud on the projector for the question “What makes good teaching for you?” with 59 answers](../bilder/beamer-wortwolke.png)
 
 The cloud grows live as answers come in (if enabled in the editor) —
-frequent terms appear larger. Abstimmbar merges identical terms on its own,
+frequent terms appear larger. abstimmBAR merges identical terms on its own,
 regardless of upper or lower case.
 
 The cloud fits itself into the available space. Zoom with the mouse wheel

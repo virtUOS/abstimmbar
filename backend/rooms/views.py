@@ -24,6 +24,7 @@ from django.db.models import (
     Case,
     Count,
     Exists,
+    F,
     IntegerField,
     Max,
     OuterRef,
@@ -1290,6 +1291,34 @@ class QuestionViewSet(viewsets.ModelViewSet):
         _touch(question_set)
         return Response(
             self.get_serializer(after).data, status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=["post"], url_path="duplicate")
+    def duplicate(self, request, pk=None):
+        """Copy this question in place (#359): right after the original, same
+        set and section, no results, no after-question link."""
+        original = self.get_object()
+        question_set = original.question_set
+        with transaction.atomic():
+            later = Question.objects.filter(question_set=question_set)
+            # Ordering is (position, id). Legacy data may hold equal
+            # positions; questions tied with the original that sort after it
+            # must still come after the copy, so they move by two.
+            tied = later.filter(position=original.position, id__gt=original.pk)
+            step = 2 if tied.exists() else 1
+            later.filter(
+                Q(position__gt=original.position)
+                | Q(position=original.position, id__gt=original.pk)
+            ).update(position=F("position") + step)
+            copy = duplicate_question(
+                original,
+                question_set=question_set,
+                section=original.section,
+                position=original.position + 1,
+            )
+            _touch(question_set)
+        return Response(
+            self.get_serializer(copy).data, status=status.HTTP_201_CREATED
         )
 
     @action(

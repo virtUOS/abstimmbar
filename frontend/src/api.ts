@@ -1794,6 +1794,9 @@ export const api = {
   /** Create a locked after-question mirroring this one (#54). */
   addAfterQuestion: (id: number) =>
     request<Question>(`/api/questions/${id}/add-after/`, { method: "POST" }),
+  /** Copy of the saved question directly below it, same set (#359). */
+  duplicateQuestion: (id: number) =>
+    request<Question>(`/api/questions/${id}/duplicate/`, { method: "POST" }),
   moveQuestion: (id: number, questionSet: number) =>
     request<{ status: string; question_set: number }>(
       `/api/questions/${id}/move/`,

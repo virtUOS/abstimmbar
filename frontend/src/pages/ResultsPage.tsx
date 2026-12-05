@@ -32,6 +32,7 @@ import { mindmapBranchHues, mindmapNodeDescriptions, mindmapNodeText } from "../
 import MindmapRanking, { rankMindmap } from "../results/MindmapRanking";
 import MatrixResult from "../results/MatrixResult";
 import PriorityBar from "../results/PriorityBar";
+import MathText from "../math/MathText";
 import ResultBar from "../results/ResultBar";
 import {
   CORRECT,
@@ -599,7 +600,7 @@ export default function ResultsPage() {
                                   <div key={option.id}>
                                     <ResultBar
                                       index={i}
-                                      label={localizedText(option.text)}
+                                      label={<MathText text={localizedText(option.text)} />}
                                       image={option.image}
                                       imageAlt={optionImageName(option, t("Answer {{n}}", { n: i + 1 }))}
                                       count={count}
@@ -624,7 +625,7 @@ export default function ResultsPage() {
                                 <PriorityBar
                                   key={opt.id}
                                   index={i}
-                                  label={optionLabel(opt, "")}
+                                  label={<MathText text={optionLabel(opt, "")} />}
                                   avg={opt.avg}
                                   min={opt.min}
                                   max={opt.max}
@@ -657,7 +658,7 @@ export default function ResultsPage() {
                                           style={{ gridRow: 2 * i + 1 }}
                                         >
                                           <span className="tabular-nums text-slate-400">{it.correct_position}.</span>
-                                          <span className="truncate">{optionLabel(it, t("Answer {{n}}", { n: it.correct_position }))}</span>
+                                          <MathText className="truncate" text={optionLabel(it, t("Answer {{n}}", { n: it.correct_position }))} />
                                         </div>,
                                       ];
                                       if (link) {
@@ -867,7 +868,7 @@ function BeforeAfterChoice({ before, after }: { before: ResultQuestion; after: R
           <ResultBar
             key={option.id}
             index={index}
-            label={localizedText(option.text)}
+            label={<MathText text={localizedText(option.text)} />}
             image={option.image}
             imageAlt={optionImageName(option, t("Answer {{n}}", { n: index + 1 }))}
             count={count}

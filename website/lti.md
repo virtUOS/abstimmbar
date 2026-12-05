@@ -1,6 +1,6 @@
 ---
 title: LMS-Einbindung (LTI 1.3)
-description: Abstimmbar per LTI 1.3 in Moodle oder Stud.IP einbinden.
+description: abstimmBAR per LTI 1.3 in Moodle oder Stud.IP einbinden.
 docs_include: true
 ---
 

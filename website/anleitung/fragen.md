@@ -130,6 +130,27 @@ Teilnehmende wählen auf dem Smartphone ein Feld (die „+“-Flächen), geben T
 (und ggf. Beschreibung und Kategorie) ein und sehen unter „Ihre Karten“, wie
 viele sie noch setzen dürfen; eigene Karten lassen sich dort löschen.
 
+## Formeln
+
+Im Fragetext und in den Antwortoptionen können Sie Formeln in der
+LaTeX-Schreibweise setzen. Schreiben Sie sie einfach in den Text:
+
+- im Fließtext zwischen `\(` und `\)`, z. B. `\(\frac{1}{2}\)`
+- abgesetzt auf eigener Zeile zwischen `$$` und `$$`, z. B.
+  `$$\sum_{i=1}^{n} i$$` (alternativ zwischen `\[` und `\]`)
+
+Ein einfaches `$` wird nicht als Formel gelesen – „5 $ und 10 $“ bleibt also
+normaler Text. Die Vorschau im Editor zeigt das Ergebnis; auf Beamer, Handy
+und in den Ergebnissen erscheint die Formel gesetzt. Eine fehlerhafte Formel
+zerstört die Seite nicht: Der Quelltext bleibt sichtbar, unbekannte Befehle
+werden rot markiert. Texte von Teilnehmenden (Freitext, Wortwolke) werden nie
+als Formel gelesen.
+
+!!! tip "Tipp: Malzeichen und Unterstriche"
+    Im Editor für den Fragetext können `*` und `_` zwischen Leerzeichen als
+    Kursivformatierung gelesen werden. Schreiben Sie Multiplikation daher als
+    `\cdot` oder `\times` und prüfen Sie die Vorschau.
+
 ## Lösung und weitere Einstellungen je Frage
 
 Bei Auswahlfragen markieren Sie die richtige(n) Antwort(en). Ob und wann die
@@ -238,7 +259,7 @@ Möglich ist das bei **Einzelauswahl** (auch Ja/Nein), **Mehrfachauswahl** und
 1. Erstellen Sie die Frage wie gewohnt — sie wird die **Vorher-Frage**.
 2. Öffnen Sie in der Fragenliste das Zeilenmenü **⋮** dieser Frage und wählen
    Sie **„Nachher-Frage hinzufügen“**.
-3. Abstimmbar legt eine Kopie am **Ende des Sets** an. Ziehen Sie sie an die
+3. abstimmBAR legt eine Kopie am **Ende des Sets** an. Ziehen Sie sie an die
    Stelle, an der Sie die Frage erneut stellen möchten — z. B. hinter den
    Abschnitt mit Ihrem Input.
 
@@ -356,13 +377,16 @@ Typbezeichnungen werden ebenfalls erkannt.
 - **Aus anderem Set kopieren** (Menü **Fragen hinzufügen**) — wählen Sie
   Fragen aus Ihren anderen Sets und kopieren Sie sie hierher. Fragetypen, die
   die Art des Sets nicht erlaubt, sind gekennzeichnet.
+- **Frage duplizieren** — über das Zeilenmenü einer Frage (oder im Editor über
+  das Menü ⋮): legt eine Kopie direkt unter der Frage an und öffnet sie zum
+  Bearbeiten, z. B. wenn sich nur das Bild ändert.
 - **In ein anderes Set kopieren** oder **verschieben** — über das Zeilenmenü
   einer Frage.
 - **Duplizieren** (Experten-Modus) — kopiert das ganze Set, auch in einen
   anderen Ihrer Räume; so verwenden Sie es z. B. im nächsten Semester wieder.
 - **Export (JSON)** (Experten-Modus) — speichert das Set als Datei. Im Raum
   holen Sie eine solche Datei über das Menü ⋮ → **Fragenset importieren (JSON)** wieder
-  herein, etwa auf einer anderen Abstimmbar-Instanz. Hochgeladene Bilder sind
+  herein, etwa auf einer anderen abstimmBAR-Instanz. Hochgeladene Bilder sind
   in der Datei enthalten und kommen beim Import mit, ebenso ihre
   Bildnachweise; eine Importdatei darf
   bis zu 32 MiB groß sein.

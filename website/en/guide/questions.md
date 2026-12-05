@@ -127,6 +127,26 @@ title (and, where applicable, a description and category) and see under
 “Your cards” how many more they may place; they can delete their own cards
 there.
 
+## Formulas
+
+You can write formulas in LaTeX notation in the question text and in answer
+options. Just type them into the text:
+
+- inline between `\(` and `\)`, e.g. `\(\frac{1}{2}\)`
+- as a display formula on its own line between `$$` and `$$`, e.g.
+  `$$\sum_{i=1}^{n} i$$` (or between `\[` and `\]`)
+
+A single `$` is not read as a formula, so "5 $ and 10 $" stays ordinary text.
+The preview in the editor shows the result; on the projector, on phones and in
+the results the formula appears typeset. A faulty formula never breaks the
+page: the source stays visible, unknown commands are marked red. Text entered
+by participants (free text, word cloud) is never read as a formula.
+
+!!! tip "Tip: asterisks and underscores"
+    In the question-text editor, `*` and `_` between spaces can turn into
+    italic formatting. Write multiplication as `\cdot` or `\times` and check
+    the preview.
+
 ## Solution and other settings per question
 
 For choice questions, you mark the correct answer(s). Whether and when the
@@ -230,7 +250,7 @@ This works for **Single Choice** (including Yes/No), **Multiple Choice** and
 1. Create the question as usual — it becomes the **before-question**.
 2. In the question list, open this question's row menu **⋮** and choose
    **“Add after-question”**.
-3. Abstimmbar creates a copy at the **end of the set**. Drag it to the place
+3. abstimmBAR creates a copy at the **end of the set**. Drag it to the place
    where you want to ask the question again — e.g. after the section with
    your input.
 
@@ -346,13 +366,16 @@ recognised as well.
 - **Copy from another set** (the **Add questions** menu) — pick questions
   from your other sets and copy them here. Question types the set's type
   doesn't allow are marked.
+- **Duplicate question** — via a question's row menu (or the ⋮ menu in the
+  editor): creates a copy right below the question and opens it for editing,
+  e.g. when only the image changes.
 - **Copy to another set** or **Move to another set** — via a question's row
   menu.
 - **Duplicate** (expert mode) — copies the whole set, also into another of
   your rooms; that way you can reuse it next semester, for example.
 - **Export (JSON)** (expert mode) — saves the set as a file. In a room, you
   bring such a file back in via the ⋮ menu → **Import question set (JSON)**,
-  for example on another Abstimmbar instance. Uploaded images are included
+  for example on another abstimmBAR instance. Uploaded images are included
   in the file and come along on import, as do their image credits; an import file may be up to 32 MiB.
 - **Copy set (share link)** (expert mode) — creates a link that colleagues
   can use to take a copy of the set **into their own room**; your original

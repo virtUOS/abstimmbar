@@ -10,7 +10,7 @@ zwei Wegen zur Abstimmung:
 
 - über den **QR-Code**, den der Präsentationsmodus einblendet, oder
 - über den **Raumcode bzw. die Kurz-URL**, die Sie ansagen können. Der
-  Raumcode lässt sich auch auf der Startseite von Abstimmbar unter
+  Raumcode lässt sich auch auf der Startseite von abstimmBAR unter
   **„An einer Abstimmung teilnehmen“** eingeben.
 
 ![Beamer-Beitrittsbildschirm mit Set-Titel, QR-Code, Adresse, Raumcode und der Zahl verbundener Teilnehmender](../bilder/beamer-beitritt.png)

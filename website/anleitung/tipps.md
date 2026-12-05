@@ -1,6 +1,6 @@
 ---
 title: Tipps für die Lehre
-description: Kurze Tipps für den Einsatz von Abstimmbar in der Lehrveranstaltung.
+description: Kurze Tipps für den Einsatz von abstimmBAR in der Lehrveranstaltung.
 ---
 
 # Kurz-Tipps für die Lehre

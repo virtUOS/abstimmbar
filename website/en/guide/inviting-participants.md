@@ -10,7 +10,7 @@ reach the vote in two ways:
 
 - via the **QR code** shown in presentation mode, or
 - via the **room code or short URL**, which you can read out. The room code
-  can also be entered on the Abstimmbar home page under
+  can also be entered on the abstimmBAR home page under
   **“Join a vote”**.
 
 ![Projector join screen with the set title, QR code, address, room code and the number of connected participants](../bilder/beamer-beitritt.png)

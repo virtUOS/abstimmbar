@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Run Abstimmbar at your own institution — Docker Compose, Caddy, OIDC and LTI 1.3.
+description: Run abstimmBAR at your own institution — Docker Compose, Caddy, OIDC and LTI 1.3.
 ---
 
 # Installation
 
-Abstimmbar is free software (Apache-2.0) and runs as a **Docker Compose
+abstimmBAR is free software (Apache-2.0) and runs as a **Docker Compose
 stack** on your own Linux server: PostgreSQL, Django (uvicorn) and Caddy as
 a reverse proxy with automatic HTTPS. Teachers sign in through your
 institution's identity provider (OIDC, e.g. Keycloak); participants don't
@@ -19,7 +19,7 @@ need an account.
     is described on the page
     [LMS integration (LTI 1.3)](lti.md).
 
-Abstimmbar runs in production as a Docker Compose stack modelled on
+abstimmBAR runs in production as a Docker Compose stack modelled on
 AusleihBar: **PostgreSQL + Django (uvicorn/ASGI) + Caddy** as a
 TLS-terminating reverse proxy. There is no Keycloak in the stack — OIDC
 points to your institution's IdP.
@@ -185,7 +185,7 @@ knows it could forge sessions. Generate a key:
 openssl rand -base64 48              # copy the output — this becomes the secret key
 ```
 
-Abstimmbar **refuses to start** with the placeholder. The app log then
+abstimmBAR **refuses to start** with the placeholder. The app log then
 shows (see
 [Updating an existing installation](#updating-an-existing-installation)):
 
@@ -484,7 +484,7 @@ $P up -d --build      # start / apply changes
 
 There is one periodic job: the optional retention of the mode statistics
 (see the section [Retention of the mode statistics](#retention-of-the-mode-statistics)).
-Apart from that, Abstimmbar needs no scheduled maintenance tasks.
+Apart from that, abstimmBAR needs no scheduled maintenance tasks.
 
 ## Updating an existing installation
 
