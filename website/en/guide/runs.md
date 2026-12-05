@@ -16,7 +16,7 @@ under [Results](results.md).
    projector and your room is opened to participants; the QR code and room
    code appear first (see
    [Inviting participants](inviting-participants.md)).
-2. If there are already results, Abstimmbar asks what to do with them:
+2. If there are already results, abstimmBAR asks what to do with them:
    **Keep counting** (into the same run), **Archive & restart** (the previous
    run is kept as an earlier run) or **Delete**. In simple mode, results are
    archived automatically when you present again on a different day.

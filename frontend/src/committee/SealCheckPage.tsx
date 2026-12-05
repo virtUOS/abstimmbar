@@ -108,7 +108,7 @@ export default function SealCheckPage() {
         <div className="mt-2 grid gap-2">
         <p>
           {t(
-            "When a vote is closed, Abstimmbar seals its result: it computes a fingerprint from the result and links it to the previous seal of this room, like a chain. Every later change to a stored result changes its fingerprint — so you can check whether a result in a protocol is still exactly what was decided.",
+            "When a vote is closed, abstimmBAR seals its result: it computes a fingerprint from the result and links it to the previous seal of this room, like a chain. Every later change to a stored result changes its fingerprint — so you can check whether a result in a protocol is still exactly what was decided.",
           )}
         </p>
         <ol className="list-decimal space-y-1 pl-5">

@@ -52,7 +52,7 @@ Lösung wird die richtige Antwort **grün** und mit „Richtig“ markiert, die
 
 - ++e++ springt zu den Ergebnissen (und schließt dabei eine laufende
   Abstimmung); ein weiteres ++e++ kehrt zur Frage zurück. Läuft die
-  Abstimmung noch, fragt Abstimmbar vorher nach – ++enter++ beendet sie und
+  Abstimmung noch, fragt abstimmBAR vorher nach – ++enter++ beendet sie und
   zeigt die Ergebnisse, ++esc++ bricht ab. Die Rückfrage lässt sich für die
   laufende Präsentation abschalten; **Stoppen** (++s++) fragt nie nach.
 - ++l++ blendet die Lösung ein, ein erneutes ++l++ wieder aus.
@@ -112,7 +112,7 @@ Mitte stehen alle Tasten auf einen Blick. Ein Klick, ++esc++, **?** oder
 ![Wortwolke am Beamer zur Frage „Was macht für Sie gute Lehre aus?“ mit 59 Antworten](../bilder/beamer-wortwolke.png)
 
 Die Wolke wächst live mit den Beiträgen (sofern im Editor eingestellt) —
-häufige Begriffe erscheinen größer. Gleiche Begriffe fasst Abstimmbar von
+häufige Begriffe erscheinen größer. Gleiche Begriffe fasst abstimmBAR von
 selbst zusammen, auch bei unterschiedlicher Groß- und Kleinschreibung.
 
 Die Wolke passt sich in den verfügbaren Platz ein. Mit dem Mausrad (oder

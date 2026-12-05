@@ -55,7 +55,7 @@ COLLECTED = [
                    "Frage-Editor, Optimieren von Wortwolken, Kurzberichte zu "
                    "Durchführungen und Fragen aus Dokumenten generieren.",
         "legal_basis": "Art. 6 Abs. 1 lit. e DSGVO.",
-        "retention": "In Abstimmbar werden dabei keine zusätzlichen Daten "
+        "retention": "In abstimmBAR werden dabei keine zusätzlichen Daten "
                      "gespeichert; die Übermittlung erfolgt nur auf manuelle "
                      "Auslösung. Verarbeitung beim KI-Dienst nach dessen "
                      "Vorgaben.",

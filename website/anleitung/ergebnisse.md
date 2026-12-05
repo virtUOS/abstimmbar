@@ -97,7 +97,7 @@ Solange die Ergebnisse einer Bewertungsphase noch verborgen sind, bleibt
   Präsentation neu; ihre früheren Antworten zählen dort nicht mit. Archivieren
   können Sie im Raum über das Archiv-Symbol am Set, im Menü des Sets
   (**Ergebnisse archivieren**) oder beim Start mit **Archivieren & neu
-  starten**. Im einfachen Modus archiviert Abstimmbar automatisch, wenn Sie an
+  starten**. Im einfachen Modus archiviert abstimmBAR automatisch, wenn Sie an
   einem anderen Tag erneut präsentieren.
 - **Durchführung löschen** (Papierkorb neben der Auswahl) entfernt genau diese
   Durchführung mit allen Stimmen.

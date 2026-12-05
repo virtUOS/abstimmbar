@@ -16,8 +16,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: live/templates/live/home.html:4
-msgid "Abstimmbar — join"
-msgstr "Abstimmbar — teilnehmen"
+msgid "abstimmBAR — join"
+msgstr "abstimmBAR — teilnehmen"
 
 #: live/templates/live/home.html:8
 msgid "Join a poll"
@@ -929,8 +929,8 @@ msgstr "Fingerabdruck"
 msgid "Fingerprint of the finding"
 msgstr "Fingerabdruck der Feststellung"
 
-msgid "Every result in this protocol is sealed. With its reference and fingerprint, anyone managing the room can check under Abstimmbar → Room → “Check seal” whether the result was changed afterwards."
-msgstr "Jedes Ergebnis in diesem Protokoll ist versiegelt. Mit Kennung und Fingerabdruck können die Verwaltenden des Raums unter Abstimmbar → Raum → „Siegel prüfen“ nachprüfen, ob das Ergebnis nachträglich verändert wurde."
+msgid "Every result in this protocol is sealed. With its reference and fingerprint, anyone managing the room can check under abstimmBAR → Room → “Check seal” whether the result was changed afterwards."
+msgstr "Jedes Ergebnis in diesem Protokoll ist versiegelt. Mit Kennung und Fingerabdruck können die Verwaltenden des Raums unter abstimmBAR → Raum → „Siegel prüfen“ nachprüfen, ob das Ergebnis nachträglich verändert wurde."
 
 msgid "Note"
 msgstr "Notiz"

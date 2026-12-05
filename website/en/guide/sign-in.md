@@ -8,7 +8,7 @@ description: Signing in via single sign-on or the LMS, simple and expert mode, l
 ## Signing in
 
 Sign in with your usual university account (single sign-on). You can also
-add Abstimmbar directly as an activity in your learning platform (LTI 1.3;
+add abstimmBAR directly as an activity in your learning platform (LTI 1.3;
 e.g. Moodle; Stud.IP as soon as it supports LTI 1.3) and skip the separate
 login — [In the learning platform](lms.md) explains how.
 Rooms created from within the LMS are marked **“From LMS”** on the home

@@ -290,7 +290,7 @@ export default function ProtocolPage() {
           </section>
 
           <p className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            {t("Every result in this protocol is sealed. With its reference and fingerprint, anyone managing the room can check under Abstimmbar → Room → “Check seal” whether the result was changed afterwards.")}
+            {t("Every result in this protocol is sealed. With its reference and fingerprint, anyone managing the room can check under abstimmBAR → Room → “Check seal” whether the result was changed afterwards.")}
           </p>
         </article>
       )}

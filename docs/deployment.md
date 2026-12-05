@@ -1,6 +1,6 @@
 # Produktiv-Deployment
 
-Abstimmbar läuft produktiv als Docker-Compose-Stack nach dem Vorbild von
+abstimmBAR läuft produktiv als Docker-Compose-Stack nach dem Vorbild von
 AusleihBar: **PostgreSQL + Django (uvicorn/ASGI) + Caddy** als
 TLS-terminierender Reverse Proxy. Kein Keycloak im Stack — OIDC zeigt auf
 den institutionellen IdP.
@@ -169,7 +169,7 @@ könnte Sitzungen fälschen. Erzeugen Sie einen Schlüssel:
 openssl rand -base64 48              # Ausgabe kopieren — das wird der Secret Key
 ```
 
-Abstimmbar **verweigert den Start** mit dem Platzhalter. Im Log der App
+abstimmBAR **verweigert den Start** mit dem Platzhalter. Im Log der App
 steht dann (siehe
 [Bestehende Installation aktualisieren](#bestehende-installation-aktualisieren)):
 
@@ -423,7 +423,7 @@ SMTP-Konfiguration bleibt die Funktion aus; die Links verteilen Sie dann
 
 Bitte bedenken: Ist der Versand an, kann jede Person, die einen Gremien-Raum
 verwaltet, Mails mit eigenem Text vom `DEFAULT_FROM_EMAIL` an die Adressen
-ihrer Mitgliederliste schicken. Abstimmbar begrenzt das auf 10 Versände pro
+ihrer Mitgliederliste schicken. abstimmBAR begrenzt das auf 10 Versände pro
 Stunde und Person und 200 Empfänger je Versand; `Reply-To` ist die
 Sitzungsleitung. Erwägen Sie eine eigene Absenderadresse und Limits auf
 Seiten des SMTP-Servers.
@@ -471,7 +471,7 @@ $P up -d --build      # starten / Änderungen übernehmen
 
 Einen periodischen Job gibt es: die optionale Retention der
 Modus-Statistik (siehe Abschnitt „Retention der Modus-Statistik“). Sonst
-braucht Abstimmbar keine geplanten Wartungsaufgaben.
+braucht abstimmBAR keine geplanten Wartungsaufgaben.
 
 ## Bestehende Installation aktualisieren
 

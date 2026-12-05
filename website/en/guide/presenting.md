@@ -49,7 +49,7 @@ answer has its own colour. In the solution view, the correct answer is
 marked **green** with “Correct”, the others turn a soft pink.
 
 - ++e++ jumps to the results (closing any vote in progress); pressing ++e++
-  again returns to the question. If the vote is still running, Abstimmbar
+  again returns to the question. If the vote is still running, abstimmBAR
   asks first – ++enter++ ends it and shows the results, ++esc++ cancels. The
   prompt can be switched off for the current presentation; **Stop** (++s++)
   never asks.
@@ -109,7 +109,7 @@ the help again.
 ![Word cloud on the projector for the question “What makes good teaching for you?” with 59 answers](../bilder/beamer-wortwolke.png)
 
 The cloud grows live as answers come in (if enabled in the editor) —
-frequent terms appear larger. Abstimmbar merges identical terms on its own,
+frequent terms appear larger. abstimmBAR merges identical terms on its own,
 regardless of upper or lower case.
 
 The cloud fits itself into the available space. Zoom with the mouse wheel

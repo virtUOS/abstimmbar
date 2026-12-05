@@ -1,6 +1,6 @@
 ---
 title: Live polling for university teaching
-description: Abstimmbar is an anonymous live voting system for universities — quizzes, polls, word clouds, mind maps and four-field matrices on the projector, with participation by smartphone and no account. Open source by virtUOS, Osnabrück University.
+description: abstimmBAR is an anonymous live voting system for universities — quizzes, polls, word clouds, mind maps and four-field matrices on the projector, with participation by smartphone and no account. Open source by virtUOS, Osnabrück University.
 hide:
   - navigation
   - toc
@@ -15,7 +15,7 @@ hide:
 <h1 class="ab-hero__title">The whole lecture hall takes part — <span>anonymously, no app needed.</span></h1>
 
 <p class="ab-hero__lead">
-Abstimmbar brings live voting into your teaching: you put questions on the
+abstimmBAR brings live voting into your teaching: you put questions on the
 projector, and your participants answer on their own smartphones by scanning
 a QR code — no account, nothing to install. From a quick single-choice
 question to a mind map the whole group builds together.
@@ -29,7 +29,7 @@ question to a mind map the whole group builds together.
 </div>
 
 <figure class="ab-shot ab-shot--hero" markdown>
-![Abstimmbar on the projector: a live-growing mind map “Digital study group” with five coloured branches](bilder/beamer-mindmap.png)
+![abstimmBAR on the projector: a live-growing mind map “Digital study group” with five coloured branches](bilder/beamer-mindmap.png)
 </figure>
 
 </div>
@@ -42,7 +42,7 @@ question to a mind map the whole group builds together.
   <li><strong>German &amp; English</strong><span>interface and content</span></li>
 </ul>
 
-## What Abstimmbar can do { .ab-section-title }
+## What abstimmBAR can do { .ab-section-title }
 
 <p class="ab-section-lead">One tool for a quick question in between, for quiz phases where everyone works on their own, and for ideas the whole group collects and rates together.</p>
 
@@ -221,7 +221,7 @@ rooms and codes stay the same across semesters.
 
 ## Installation { .ab-cta__title }
 
-Abstimmbar runs as a Docker Compose stack of PostgreSQL, Django and Caddy on
+abstimmBAR runs as a Docker Compose stack of PostgreSQL, Django and Caddy on
 your own Linux server — with automatic HTTPS, sign-in via OIDC and optional
 LMS integration. The step-by-step guide assumes no prior Linux experience.
 

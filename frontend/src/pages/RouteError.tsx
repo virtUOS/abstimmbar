@@ -36,7 +36,7 @@ export default function RouteError() {
             isServerPath(pathname) ? (
               <p>
                 {t(
-                  "This address is provided by the Abstimmbar server, but the request did not reach it. The web server in front of Abstimmbar probably does not forward this path (or still uses an outdated configuration). Please let the administrators of this installation know.",
+                  "This address is provided by the abstimmBAR server, but the request did not reach it. The web server in front of abstimmBAR probably does not forward this path (or still uses an outdated configuration). Please let the administrators of this installation know.",
                 )}
               </p>
             ) : (

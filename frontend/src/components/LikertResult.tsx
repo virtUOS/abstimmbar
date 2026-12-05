@@ -16,6 +16,7 @@ import CountUp from "../results/CountUp";
 import { EASE, useGrown, useReducedMotion, useSettled } from "../results/motion";
 import { INK, likertFill } from "../results/palette";
 import { fmtPct } from "../format";
+import MathText from "../math/MathText";
 
 interface Colored extends LikertStep {
   fill: string;
@@ -127,7 +128,11 @@ export default function LikertResult({
         // text of their own, only the colour).
         <div className="mt-3 flex items-center gap-4 text-sm text-slate-600 dark:text-slate-300">
           <span className="shrink-0">
-            {localizedText(summary.low_label) ? `← ${localizedText(summary.low_label)}` : "←"}
+            {localizedText(summary.low_label) ? (
+              <MathText text={`← ${localizedText(summary.low_label)}`} />
+            ) : (
+              "←"
+            )}
           </span>
           <div className="flex flex-1 flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
             {steps.map((step) => (
@@ -138,7 +143,11 @@ export default function LikertResult({
             ))}
           </div>
           <span className="shrink-0">
-            {localizedText(summary.high_label) ? `${localizedText(summary.high_label)} →` : "→"}
+            {localizedText(summary.high_label) ? (
+              <MathText text={`${localizedText(summary.high_label)} →`} />
+            ) : (
+              "→"
+            )}
           </span>
         </div>
       )}
@@ -150,7 +159,11 @@ export default function LikertResult({
             high (green) — so "Stimme nicht zu" reads on the left. */}
         <span className="text-rose-700 dark:text-rose-300">
           <span className="font-semibold">{fmtPct(summary.low_pct)}</span>{" "}
-          {localizedText(summary.low_label) || t("low")}
+          {localizedText(summary.low_label) ? (
+            <MathText text={localizedText(summary.low_label)} />
+          ) : (
+            t("low")
+          )}
         </span>
         {summary.neutral > 0 && (
           <span className="text-slate-500 dark:text-slate-400">
@@ -159,7 +172,11 @@ export default function LikertResult({
         )}
         <span className="text-brand-700 dark:text-brand-300">
           <span className="font-semibold">{fmtPct(summary.high_pct)}</span>{" "}
-          {localizedText(summary.high_label) || t("high")}
+          {localizedText(summary.high_label) ? (
+            <MathText text={localizedText(summary.high_label)} />
+          ) : (
+            t("high")
+          )}
         </span>
         {summary.abstentions > 0 && (
           <span className="ml-auto text-slate-400">
