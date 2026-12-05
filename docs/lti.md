@@ -61,7 +61,7 @@ LMS-Instanz eindeutig, das Tool-Endpunkte-Panel bleibt für alle gleich.
 ## Moodle mit Registrierungs-Link (empfohlen)
 
 Statt Issuer, Client-ID und Endpunkte von Hand zu kopieren, erzeugt die
-Tool-Administration einen **Registrierungs-Link**; Abstimmbar und Moodle
+Tool-Administration einen **Registrierungs-Link**; abstimmBAR und Moodle
 tauschen die Werte selbst aus (IMS LTI Dynamic Registration).
 
 1. Web-Admin → LTI-Plattformen → **„Registrierungs-Link erzeugen"**
@@ -71,7 +71,7 @@ tauschen die Werte selbst aus (IMS LTI Dynamic Registration).
    der Liste darunter lässt er sich bis zur Verwendung **widerrufen**.
 2. In Moodle: Website-Administration → Plugins → Externe Tools →
    „Tools verwalten" → den Link bei **Tool-URL** einfügen →
-   **„LTI Advantage hinzufügen"**. Abstimmbar legt dabei die Plattform
+   **„LTI Advantage hinzufügen"**. abstimmBAR legt dabei die Plattform
    (aktiv, „Nutzende per E-Mail verknüpfen" aus) samt Deployment-ID an.
 3. Das Tool in Moodle **aktivieren**.
 4. Tool in Moodle bearbeiten und den **Standard-Startcontainer** auf
@@ -86,10 +86,10 @@ Hinweise:
 - Gilt nur für **neue Verknüpfungen**: Eine Registrierung legt immer eine
   neue Plattform mit neuer Client-ID an. Manuell registrierte Plattformen
   behalten ihre Kursverknüpfungen; ist der Issuer schon bekannt, fragt
-  Abstimmbar vor dem Anlegen nach.
+  abstimmBAR vor dem Anlegen nach.
 - Hinter einem Reverse-Proxy muss `SECURE_PROXY_SSL_HEADER` gesetzt sein,
-  sonst lehnt Abstimmbar die Registrierung ab (die Tool-URLs wären
-  `http://`). Abstimmbar setzt ihn im Produktivbetrieb (`DEBUG=False`)
+  sonst lehnt abstimmBAR die Registrierung ab (die Tool-URLs wären
+  `http://`). abstimmBAR setzt ihn im Produktivbetrieb (`DEBUG=False`)
   selbst (`X-Forwarded-Proto`, zusammen mit `USE_X_FORWARDED_HOST`); der
   Proxy muss den Header entsprechend weiterreichen (das mitgelieferte
   Caddyfile tut das).

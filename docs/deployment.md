@@ -423,7 +423,7 @@ SMTP-Konfiguration bleibt die Funktion aus; die Links verteilen Sie dann
 
 Bitte bedenken: Ist der Versand an, kann jede Person, die einen Gremien-Raum
 verwaltet, Mails mit eigenem Text vom `DEFAULT_FROM_EMAIL` an die Adressen
-ihrer Mitgliederliste schicken. Abstimmbar begrenzt das auf 10 Versände pro
+ihrer Mitgliederliste schicken. abstimmBAR begrenzt das auf 10 Versände pro
 Stunde und Person und 200 Empfänger je Versand; `Reply-To` ist die
 Sitzungsleitung. Erwägen Sie eine eigene Absenderadresse und Limits auf
 Seiten des SMTP-Servers.

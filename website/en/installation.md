@@ -437,7 +437,7 @@ them or via the CSV export instead. Set in `.env` (values as in
 
 Please note: once sending is on, every person who manages a committee room
 can send mails with their own text from `DEFAULT_FROM_EMAIL` to the addresses
-in their member list. Abstimmbar limits this to 10 sends per hour per person
+in their member list. abstimmBAR limits this to 10 sends per hour per person
 and 200 recipients per send; `Reply-To` is the chair. Consider a dedicated
 sender address and limits on the SMTP server's side.
 

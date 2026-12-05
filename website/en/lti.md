@@ -65,7 +65,7 @@ LMS instance; the Tool endpoints panel is the same for all of them.
 ## Moodle with a registration link (recommended) { #moodle-with-a-registration-link }
 
 Instead of copying issuer, client ID and endpoints by hand, the tool
-administration creates a **registration link**; Abstimmbar and Moodle
+administration creates a **registration link**; abstimmBAR and Moodle
 exchange the values themselves (IMS LTI Dynamic Registration).
 
 1. Web admin → LTI platforms → **"Create registration link"** (optionally
@@ -75,7 +75,7 @@ exchange the values themselves (IMS LTI Dynamic Registration).
    it is used, it can be **revoked** in the list below.
 2. In Moodle: Site administration → Plugins → Activity modules → External
    tool → "Manage tools" → paste the link into **Tool URL** → **"Add LTI
-   Advantage"**. Abstimmbar then creates the platform (active, "Link users
+   Advantage"**. abstimmBAR then creates the platform (active, "Link users
    by email" off) together with its deployment ID.
 3. **Activate** the tool in Moodle.
 4. Edit the tool in Moodle and set the **default launch container** to
@@ -89,11 +89,11 @@ Notes:
 
 - Applies to **new links only**: a registration always creates a new
   platform with a new client ID. Manually registered platforms keep their
-  course links; if the issuer is already known, Abstimmbar asks before
+  course links; if the issuer is already known, abstimmBAR asks before
   creating the platform.
 - Behind a reverse proxy, `SECURE_PROXY_SSL_HEADER` must be set, otherwise
-  Abstimmbar rejects the registration (the tool URLs would be `http://`).
-  Abstimmbar sets it itself in production (`DEBUG=False`;
+  abstimmBAR rejects the registration (the tool URLs would be `http://`).
+  abstimmBAR sets it itself in production (`DEBUG=False`;
   `X-Forwarded-Proto`, together with `USE_X_FORWARDED_HOST`); the proxy
   must pass the header on accordingly (the bundled Caddyfile does).
 - For other LMSs (Stud.IP, ILIAS, ...), manual registration remains.

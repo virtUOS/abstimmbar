@@ -226,7 +226,7 @@ die Person, die das Bild hochgeladen hat, und alle, denen sämtliche Räume
 gehören, in denen das Bild verwendet wird. Wird das Bild auch in einem fremden
 Raum verwendet, sehen Sie den Nachweis nur. Die Änderung gilt überall, wo das
 Bild verwendet wird (z. B. in duplizierten Sets). Kopien, Duplikate und der
-JSON-Export behalten die Nachweise (ältere Abstimmbar-Versionen ignorieren sie
+JSON-Export behalten die Nachweise (ältere abstimmBAR-Versionen ignorieren sie
 beim Import).
 
 Angezeigt wird der Nachweis als kompakte Zeile unter der Frage — auf dem
