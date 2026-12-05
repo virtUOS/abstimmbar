@@ -93,3 +93,44 @@ test('duplicate from the question editor menu', async ({ page, trackRoom }) => {
   await page.goto(`/sets/${setId}`);
   expect(await titleOrder(page)).toEqual(['Erste', 'Erste', 'Zweite']);
 });
+
+/** Type extra text into the question text editor (makes the editor dirty). */
+async function editText(page: Page, extra: string) {
+  const editor = page.locator('.ProseMirror').first();
+  await expect(editor).toContainText('Erste');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(extra);
+}
+
+test('dirty editor + Cancel creates no copy', async ({ page, trackRoom }) => {
+  const { setId, ids } = await seed(page, trackRoom);
+  await page.goto(`/sets/${setId}/questions/${ids[0]}`);
+  await editText(page, ' geändert');
+  await page.getByRole('button', { name: 'Fragen-Aktionen' }).click();
+  await page.getByRole('menuitem', { name: 'Frage duplizieren' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('ungespeicherte Änderungen');
+  await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/questions/${ids[0]}$`));
+
+  const list = await apiClient(page.request).get(`/api/questions/?question_set=${setId}`);
+  const items = Array.isArray(list) ? list : list.results;
+  expect(items).toHaveLength(2);
+});
+
+test('dirty editor + Save & continue copies the saved edits', async ({ page, trackRoom }) => {
+  const { setId, ids } = await seed(page, trackRoom);
+  await page.goto(`/sets/${setId}/questions/${ids[0]}`);
+  await editText(page, ' geändert');
+  await page.getByRole('button', { name: 'Fragen-Aktionen' }).click();
+  await page.getByRole('menuitem', { name: 'Frage duplizieren' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern & weiter' }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/sets/${setId}/questions/(?!${ids[0]}$)\\d+$`));
+  await expect(page.locator('.ProseMirror').first()).toContainText('Erste geändert');
+
+  await page.goto(`/sets/${setId}/questions/${ids[0]}`);
+  await expect(page.locator('.ProseMirror').first()).toContainText('Erste geändert');
+});
