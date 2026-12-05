@@ -16,7 +16,7 @@ from live.models import MindmapContribution, MindmapNode, ParticipantToken, Run,
 
 from . import ai_generate, matrix, set_types
 from .images import InvalidImageError, normalize_image
-from .models import AnswerOption, Question, QuestionSet, Room, UploadedImage
+from .models import AnswerOption, Question, QuestionSet, Room, Section, UploadedImage
 from .onboarding import seed_example_room
 from .sanitize import clean_html
 
@@ -1515,6 +1515,105 @@ class TransferTests(ApiTestCase):
         )
         self.assertTrue(imported.allow_back_navigation)
         self.assertFalse(imported.shuffle_questions)
+
+
+class DuplicateQuestionTests(ApiTestCase):
+    """QuestionViewSet.duplicate (#359): copy a question in place, directly
+    after the original, without results or after-question link."""
+
+    def setUp(self):
+        super().setUp()
+        self.set = QuestionSet.objects.create(room=self.room, title="Set")
+        self.a = Question.objects.create(
+            question_set=self.set, kind="open_text", text="A", position=0,
+        )
+        self.b = Question.objects.create(
+            question_set=self.set, kind="single_choice", text="B", position=1,
+        )
+        self.c = Question.objects.create(
+            question_set=self.set, kind="open_text", text="C", position=2,
+        )
+
+    def dup(self, question):
+        return self.client.post(f"/api/questions/{question.pk}/duplicate/")
+
+    def order(self):
+        return [q.pk for q in self.set.questions.all()]
+
+    def test_duplicate_inserts_right_after_original(self):
+        response = self.dup(self.b)
+        self.assertEqual(response.status_code, 201)
+        copy = Question.objects.get(pk=response.json()["id"])
+        self.assertEqual(self.order(), [self.a.pk, self.b.pk, copy.pk, self.c.pk])
+        self.assertEqual(copy.position, self.b.position + 1)
+        self.c.refresh_from_db()
+        self.assertEqual(self.c.position, 3)
+        self.assertEqual(response.json()["question_set"], self.set.pk)
+
+    def test_duplicate_keeps_section_options_and_translations(self):
+        section = Section.objects.create(question_set=self.set, title="S")
+        self.b.section = section
+        self.b.text_de = "Text de"
+        self.b.text_en = "Text en"
+        self.b.save()
+        for i, (de, en, ok) in enumerate(
+            [("a", "A", True), ("b", "B", False), ("c", "C", False)]
+        ):
+            AnswerOption.objects.create(
+                question=self.b, text_de=de, text_en=en, is_correct=ok, position=i,
+            )
+        response = self.dup(self.b)
+        copy = Question.objects.get(pk=response.json()["id"])
+        self.assertEqual(copy.section_id, section.pk)
+        self.assertEqual(copy.text_de, "Text de")
+        self.assertEqual(copy.text_en, "Text en")
+        self.assertEqual(copy.kind, self.b.kind)
+        self.assertEqual(
+            list(copy.options.order_by("position").values_list("text_de", "text_en", "is_correct")),
+            [("a", "A", True), ("b", "B", False), ("c", "C", False)],
+        )
+        self.assertEqual(self.b.options.count(), 3)
+
+    def test_duplicate_has_no_votes_and_original_results_untouched(self):
+        from live.models import ParticipantToken, Run, Vote
+
+        run = Run.objects.create(question_set=self.set)
+        token = ParticipantToken.objects.create(room=self.room)
+        Vote.objects.create(run=run, question=self.b, token=token, text="x")
+        response = self.dup(self.b)
+        copy = Question.objects.get(pk=response.json()["id"])
+        self.assertFalse(copy.votes.exists())
+        self.assertEqual(self.b.votes.count(), 1)
+
+    def test_duplicate_of_after_question_is_standalone(self):
+        after = Question.objects.create(
+            question_set=self.set, kind="single_choice", text="After",
+            position=3, before_question=self.b,
+        )
+        response = self.dup(after)
+        self.assertEqual(response.status_code, 201)
+        copy = Question.objects.get(pk=response.json()["id"])
+        self.assertIsNone(copy.before_question)
+        after.refresh_from_db()
+        self.assertEqual(after.before_question_id, self.b.pk)
+
+    def test_duplicate_with_equal_positions(self):
+        # Legacy data: two questions share a position (ordering: position, id).
+        self.c.position = self.b.position
+        self.c.save()
+        for original in (self.b, self.c):
+            before = self.order()
+            response = self.dup(original)
+            copy_id = response.json()["id"]
+            expected = list(before)
+            expected.insert(expected.index(original.pk) + 1, copy_id)
+            self.assertEqual(self.order(), expected)
+
+    def test_duplicate_foreign_question_404(self):
+        self.client.force_login(self.other)
+        count = Question.objects.count()
+        self.assertEqual(self.dup(self.b).status_code, 404)
+        self.assertEqual(Question.objects.count(), count)
 
 
 class CopyQuestionsTests(ApiTestCase):
