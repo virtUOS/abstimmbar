@@ -1213,7 +1213,7 @@ class ParticipantI18nTests(LiveTestCase):
         for url in ("/p/", f"/p/{self.room.code}/"):
             for lang in ("en", "de"):
                 html = self.client.get(url, {"lang": lang}).content.decode()
-                title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
+                title = re.search(r"<title>(.*?)</title>", html, re.DOTALL).group(1)
                 self.assertIn("abstimmBAR", title)
                 self.assertNotIn("Abstimmbar", title)
 
