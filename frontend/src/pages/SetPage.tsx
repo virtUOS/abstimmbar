@@ -1401,6 +1401,16 @@ export default function SetPage() {
     await reloadQuestions();
   }
 
+  /** Copy this question right below itself and open it for editing (#359). */
+  async function handleDuplicate(questionId: number) {
+    try {
+      const copy = await api.duplicateQuestion(questionId);
+      navigate(`/sets/${copy.question_set}/questions/${copy.id}`);
+    } catch (err) {
+      showToast(t(requestError(err)), 4000);
+    }
+  }
+
   async function openCopyDialog() {
     const page = await api.listRooms();
     setRooms(page.results);
@@ -1684,7 +1694,7 @@ export default function SetPage() {
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {t(
-              "In your LMS, choose this set in the Abstimmbar deep link — learners land here directly.",
+              "In your LMS, choose this set in the abstimmBAR deep link — learners land here directly.",
             )}
           </p>
           <p className="text-sm text-slate-700 dark:text-slate-300">
@@ -2289,6 +2299,10 @@ export default function SetPage() {
                               {t("Copy link")}
                             </MenuItem>
                           )}
+                          <MenuItem onClick={() => void handleDuplicate(question.id)}>
+                            <Copy aria-hidden className="h-4 w-4" />
+                            {t("Duplicate question")}
+                          </MenuItem>
                           <MenuItem onClick={() => void openXfer(question.id, "move")}>
                             <FolderInput aria-hidden className="h-4 w-4" />
                             {t("Move to another set …")}

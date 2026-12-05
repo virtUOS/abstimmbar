@@ -181,7 +181,7 @@ Möglich ist das bei **Einzelauswahl** (auch Ja/Nein), **Mehrfachauswahl** und
 1. Erstellen Sie die Frage wie gewohnt — sie wird die **Vorher-Frage**.
 2. Öffnen Sie in der Fragenliste das Zeilenmenü **⋮** dieser Frage und wählen
    Sie **„Nachher-Frage hinzufügen“**.
-3. Abstimmbar legt eine Kopie am **Ende des Sets** an. Ziehen Sie sie an die
+3. abstimmBAR legt eine Kopie am **Ende des Sets** an. Ziehen Sie sie an die
    Stelle, an der Sie die Frage erneut stellen möchten — z. B. hinter den
    Abschnitt mit Ihrem Input.
 
@@ -291,13 +291,16 @@ Typbezeichnungen werden ebenfalls erkannt.
 - **Fragen aus einem anderen Set übernehmen** (Menü ⋮ des Sets) — wählen Sie
   Fragen aus Ihren anderen Sets und kopieren Sie sie hierher. Fragetypen, die
   die Art des Sets nicht erlaubt, sind gekennzeichnet.
+- **Frage duplizieren** — über das Zeilenmenü einer Frage (oder im Editor über
+  das Menü ⋮): legt eine Kopie direkt unter der Frage an und öffnet sie zum
+  Bearbeiten, z. B. wenn sich nur das Bild ändert.
 - **In ein anderes Set kopieren** oder **verschieben** — über das Zeilenmenü
   einer Frage.
 - **Duplizieren** (Experten-Modus) — kopiert das ganze Set, auch in einen
   anderen Ihrer Räume; so verwenden Sie es z. B. im nächsten Semester wieder.
 - **Export (JSON)** (Experten-Modus) — speichert das Set als Datei. Im Raum
   holen Sie eine solche Datei über das Menü ⋮ → **Fragenset importieren (JSON)** wieder
-  herein, etwa auf einer anderen Abstimmbar-Instanz.
+  herein, etwa auf einer anderen abstimmBAR-Instanz.
 - **Set kopieren (Freigabe-Link)** (Experten-Modus) — erzeugt einen Link, mit
   dem Kolleginnen und Kollegen eine Kopie des Sets **in ihren eigenen Raum**
   übernehmen können; Ihr Original bleibt unverändert. Optional geben Sie eine

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { Check, ChevronLeft, ChevronRight, Eye, FileQuestion, Files, FolderInput, ImageOff, ImagePlus, Link2, Pencil, Shuffle, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Eye, FileQuestion, Files, FolderInput, ImageOff, ImagePlus, Link2, Pencil, Shuffle, TriangleAlert, X } from "lucide-react";
 import {
   API_BASE_URL,
   aiErrorText,
@@ -314,6 +314,8 @@ export default function QuestionPage() {
   // set's questions in order; a baseline snapshot detects unsaved edits.
   const [siblingIds, setSiblingIds] = useState<number[]>([]);
   const [pendingNav, setPendingNav] = useState<number | null>(null);
+  // "Duplicate" chosen while the editor has unsaved edits: asks first (#359).
+  const [pendingDuplicate, setPendingDuplicate] = useState(false);
   const baselineRef = useRef<string>("");
   // The set or the question could not be loaded (deleted, no access, …).
   const [loadFailed, setLoadFailed] = useState(false);
@@ -726,6 +728,25 @@ export default function QuestionPage() {
     }
   }
 
+  // Duplicates the *saved* question and opens the copy. With unsaved edits the
+  // unsaved-changes dialog comes first and nothing is created until the user
+  // chose (Save & continue saves, then copies; Cancel creates nothing).
+  async function duplicateNow() {
+    if (!question) return;
+    setError("");
+    try {
+      const copy = await api.duplicateQuestion(question.id);
+      navigate(`/sets/${copy.question_set}/questions/${copy.id}`);
+    } catch (err) {
+      setError(t(requestError(err)));
+    }
+  }
+
+  function handleDuplicate() {
+    if (editSnapshot() !== baselineRef.current) setPendingDuplicate(true);
+    else void duplicateNow();
+  }
+
   async function openMove(mode: "move" | "copy" = "move") {
     setMoveMode(mode);
     // Two-stage picker (review feedback): choose the room first, then one
@@ -958,12 +979,14 @@ export default function QuestionPage() {
   }
 
   async function saveAndGo() {
-    if (pendingNav == null) return;
+    if (pendingNav == null && !pendingDuplicate) return;
     const target = pendingNav;
     const ok = await save({ stay: true });
     if (ok) {
       setPendingNav(null);
-      navigate(`/sets/${setId}/questions/${target}`);
+      setPendingDuplicate(false);
+      if (target != null) navigate(`/sets/${setId}/questions/${target}`);
+      else await duplicateNow();
     }
   }
 
@@ -1142,6 +1165,10 @@ export default function QuestionPage() {
         />
         {!isNew && (
           <MoreMenu label={t("Question actions")}>
+            <MenuItem onClick={() => void handleDuplicate()}>
+              <Copy aria-hidden className="h-4 w-4" />
+              {t("Duplicate question")}
+            </MenuItem>
             <MenuItem onClick={() => void openMove("copy")}>
               <Files aria-hidden className="h-4 w-4" />
               {t("Copy to another question set …")}
@@ -2224,12 +2251,15 @@ export default function QuestionPage() {
       </div>
       )}
 
-      {pendingNav !== null && (
+      {(pendingNav !== null || pendingDuplicate) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-6"
           role="dialog"
           aria-modal="true"
-          onClick={() => setPendingNav(null)}
+          onClick={() => {
+            setPendingNav(null);
+            setPendingDuplicate(false);
+          }}
         >
           <div
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
@@ -2247,12 +2277,20 @@ export default function QuestionPage() {
                 onClick={() => {
                   const target = pendingNav;
                   setPendingNav(null);
-                  navigate(`/sets/${setId}/questions/${target}`);
+                  setPendingDuplicate(false);
+                  if (target != null) navigate(`/sets/${setId}/questions/${target}`);
+                  else void duplicateNow();
                 }}
               >
                 {t("Discard & continue")}
               </Button>
-              <Button variant="ghost" onClick={() => setPendingNav(null)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setPendingNav(null);
+                  setPendingDuplicate(false);
+                }}
+              >
                 {t("Cancel")}
               </Button>
             </div>

@@ -5,7 +5,7 @@ description: Interface and content in German and English — choose the language
 
 # Bilingual use (German/English)
 
-Abstimmbar is bilingual on two levels: the **interface** is available in
+abstimmBAR is bilingual on two levels: the **interface** is available in
 German and English, and you can store your **content** — titles,
 descriptions, questions and answers — in both languages. That way you can run
 a course with international participants without maintaining two question
@@ -40,7 +40,7 @@ in that language; the other language is optional.
   can edit. Without a configured service these buttons are missing; you can
   still work bilingually.
 - **Outdated translations:** if you change a text in one language after the
-  other one has already been filled in, Abstimmbar marks the other language as
+  other one has already been filled in, abstimmBAR marks the other language as
   possibly outdated — with a dot on the tab and the note “The other language
   was changed since this translation.” The question list then shows
   “translation may be outdated”. Adjust the text (or translate it again), or

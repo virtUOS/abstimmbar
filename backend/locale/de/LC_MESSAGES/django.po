@@ -16,8 +16,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: live/templates/live/home.html:4
-msgid "Abstimmbar — join"
-msgstr "Abstimmbar — teilnehmen"
+msgid "abstimmBAR — join"
+msgstr "abstimmBAR — teilnehmen"
 
 #: live/templates/live/home.html:8
 msgid "Join a poll"

@@ -93,7 +93,7 @@ empty.
   means they start afresh in the next presentation; their earlier answers
   don't count there. You can archive in the room via the archive icon on the
   set, in the set's menu (**Archive results**) or when starting with
-  **Archive & restart**. In simple mode, Abstimmbar archives automatically
+  **Archive & restart**. In simple mode, abstimmBAR archives automatically
   when you present again on a different day.
 - **Delete run** (bin icon next to the selector) removes exactly this run with
   all its votes.

@@ -11,7 +11,7 @@ Bedienelementen und kurzen Erklärungen.
 
 ## Starten
 
-- Bei Ihrer **ersten Anmeldung** bietet Abstimmbar den Rundgang in einem
+- Bei Ihrer **ersten Anmeldung** bietet abstimmBAR den Rundgang in einem
   Willkommensfenster an. Sie können ihn dort starten oder zunächst überspringen.
 - Später starten Sie ihn jederzeit über das **?**-Symbol oben rechts in der
   Kopfzeile → **„Rundgang starten“**.
@@ -23,7 +23,7 @@ Bedienelementen und kurzen Erklärungen.
 
 ## Der Beispielraum
 
-Für den Rundgang legt Abstimmbar bei Ihrer ersten Anmeldung einen
+Für den Rundgang legt abstimmBAR bei Ihrer ersten Anmeldung einen
 **Beispielraum** an („Beispielraum – zum Ausprobieren“) — mit einem
 Fragenset, das je eine Frage jedes Typs enthält, und mit
 **Beispielergebnissen** aus zwei früheren Durchführungen. Der Rundgang führt

@@ -1,11 +1,11 @@
 ---
 title: Anleitung für Lehrende
-description: Abstimmbar in der Lehrveranstaltung nutzen — von der Anmeldung bis zur Auswertung.
+description: abstimmBAR in der Lehrveranstaltung nutzen — von der Anmeldung bis zur Auswertung.
 ---
 
 # Anleitung für Lehrende
 
-Abstimmbar ist ein anonymes Live-Abstimmungssystem für Ihre Lehre. Sie stellen
+abstimmBAR ist ein anonymes Live-Abstimmungssystem für Ihre Lehre. Sie stellen
 Fragen, Ihre Teilnehmenden antworten mit dem eigenen Smartphone oder Laptop —
 ganz ohne Anmeldung — und die Ergebnisse erscheinen sofort auf dem Beamer.
 

@@ -2,7 +2,7 @@
 # Project website (GitHub Pages): landing page, guide for teachers,
 # installation — German, at the site root (English: mkdocs.en.yml, /en/).
 # Build: mkdocs build --strict -f website/mkdocs.yml
-site_name: Abstimmbar
+site_name: abstimmBAR
 site_url: https://virtuos.github.io/abstimmbar/
 site_description: >-
   Anonyme Live-Abstimmungen für die Hochschullehre — Open Source von virtUOS,
@@ -12,7 +12,7 @@ repo_url: https://github.com/virtUOS/abstimmbar
 repo_name: virtUOS/abstimmbar
 edit_uri: ""
 copyright: >-
-  © 2026 Universität Osnabrück (virtUOS) · Abstimmbar steht unter der
+  © 2026 Universität Osnabrück (virtUOS) · abstimmBAR steht unter der
   Apache-Lizenz 2.0
 
 docs_dir: .

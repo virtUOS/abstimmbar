@@ -176,7 +176,7 @@ This works for **Single Choice** (including Yes/No), **Multiple Choice** and
 1. Create the question as usual — it becomes the **before-question**.
 2. In the question list, open this question's row menu **⋮** and choose
    **“Add after-question”**.
-3. Abstimmbar creates a copy at the **end of the set**. Drag it to the place
+3. abstimmBAR creates a copy at the **end of the set**. Drag it to the place
    where you want to ask the question again — e.g. after the section with
    your input.
 
@@ -284,13 +284,16 @@ recognised as well.
 - **Add questions from another set** (the set's ⋮ menu) — pick questions
   from your other sets and copy them here. Question types the set's type
   doesn't allow are marked.
+- **Duplicate question** — via a question's row menu (or the ⋮ menu in the
+  editor): creates a copy right below the question and opens it for editing,
+  e.g. when only the image changes.
 - **Copy to another set** or **Move to another set** — via a question's row
   menu.
 - **Duplicate** (expert mode) — copies the whole set, also into another of
   your rooms; that way you can reuse it next semester, for example.
 - **Export (JSON)** (expert mode) — saves the set as a file. In a room, you
   bring such a file back in via the ⋮ menu → **Import question set (JSON)**,
-  for example on another Abstimmbar instance.
+  for example on another abstimmBAR instance.
 - **Copy set (share link)** (expert mode) — creates a link that colleagues
   can use to take a copy of the set **into their own room**; your original
   remains unchanged. Optionally, you specify a **license for sharing**
