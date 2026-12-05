@@ -121,6 +121,21 @@ title (and, where applicable, a description and category) and see under
 “Your cards” how many more they may place; they can delete their own cards
 there.
 
+## Formulas
+
+You can write formulas in LaTeX notation in the question text and in answer
+options. Just type them into the text:
+
+- inline between `\(` and `\)`, e.g. `\(\frac{1}{2}\)`
+- as a display formula on its own line between `$$` and `$$`, e.g.
+  `$$\sum_{i=1}^{n} i$$` (or between `\[` and `\]`)
+
+A single `$` is not read as a formula, so "5 $ and 10 $" stays ordinary text.
+The preview in the editor shows the result; on the projector, on phones and in
+the results the formula appears typeset. If a formula contains an error, it
+stays visible as red source text and everything else keeps working. Text
+entered by participants (free text, word cloud) is never read as a formula.
+
 ## Solution and other settings per question
 
 For choice questions, you mark the correct answer(s). Whether and when the

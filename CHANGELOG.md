@@ -26,6 +26,7 @@ Die Zahlen in Klammern verweisen auf Pull Requests im
   Begriffe außerhalb der Wolke lassen sich ansehen und ausblenden (#367).
 - Wortwolke: Die Wolke passt sich in den verfügbaren Platz ein und lässt sich zoomen und
   verschieben (Mausrad, Ziehen, + / − / 0) (#368).
+- Formeln (LaTeX) in Fragetext und Antwortoptionen: \( … \) im Text oder $$ … $$ abgesetzt; die Darstellung wird nur geladen, wenn eine Frage Formeln enthält (#350).
 
 ## [1.1.0] – 2026-11-20
 
